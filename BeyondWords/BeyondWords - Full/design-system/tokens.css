@@ -1,0 +1,90 @@
+:root{
+  --paper:#FFFFFF;
+  --font-marker:"Permanent Marker","Fredoka",system-ui,sans-serif;
+  --font-body:"Fredoka",system-ui,sans-serif;
+  --font-hero:"Fredericka Wordmark","Fredoka",system-ui,sans-serif;
+
+  --score-1:#C2373F; --score-2:#E47600; --score-3:#BFE000; --score-4:#51D300; --score-5:#00D35F;
+
+  --fs-hero:clamp(2.5rem,12.4vw,11.125rem);   /* 178 */
+  --fs-marker-xl:clamp(2.5rem,6.7vw,6rem);    /* 96 */
+  --fs-marker-l:clamp(2.25rem,4.4vw,4rem);    /* 64 */
+  --fs-h2:3rem;      /* 48 · 600 */
+  --fs-title:2rem;   /* 32 · 600 */
+  --fs-body:1.5rem;  /* 24 · 400 */
+  --fs-caption:1.25rem; /* 20 · 400 */
+  --lh-body:1.5; --lh-title:1.25; --lh-marker:1.05;
+
+  --radius-card:1.25rem;   /* 20 */
+  --radius-pill:999px;
+  --btn-h:3.75rem;         /* 60 */
+  --btn-w:11.25rem;        /* 180 */
+  --btn-w-long:17.5rem;    /* 280 */
+  --input-h:5rem;          /* 80 */
+  --input-w:43.75rem;      /* 700 */
+  --sketch-w:20rem; --sketch-h:12.5rem;   /* 320 × 200 */
+  --stroke-button:3px; --stroke-card:5px;
+
+  --sp-1:.25rem; --sp-2:.5rem; --sp-3:.75rem; --sp-4:1rem; --sp-6:1.5rem; --sp-8:2rem; --sp-12:3rem; --sp-16:4rem;
+
+  --press-duration:.24s;
+}
+
+:root,[data-theme="summer"]{
+  --bg:#FDF5E5;            /* Background */
+  --surface:#FDFCF0;       /* Card */
+  --ink:#1F55A6;           /* Primary title & content */
+  --ink-muted:#3170B3;     /* Secondary title & explanation */
+  --line:#93D5E3;
+  --highlight:#D8E65D;     /* Highlighting */
+  --error:#C2373F;         /* Error content */
+  --error-bg:#F7CACA;      /* Error BG */
+  --done:#D1E3D0;          /* Mid-status / Continue */
+
+  --btn-border:var(--line);
+  --btn-fill:var(--line);       --btn-fill-alpha:30%;
+  --btn-disabled-alpha:1%;
+  --btn-hover-bg:var(--done);
+  --btn-clicked-bg:var(--line); --btn-clicked-border:var(--ink-muted);
+  --btn-error-bg:var(--error-bg); --btn-error-border:var(--error);
+  --input-border:var(--line);   --input-border-focus:var(--ink-muted);
+  --input-error-bg:color-mix(in srgb,var(--error-bg) 50%,transparent);
+  --input-finished-bg:color-mix(in srgb,var(--line) 30%,transparent);
+  --sketch-empty-border:color-mix(in srgb,var(--line) 50%,transparent);
+  --sketch-empty-bg:color-mix(in srgb,var(--surface) 25%,transparent);
+  --sketch-content-border:color-mix(in srgb,var(--ink-muted) 75%,transparent);
+  --sketch-content-bg:color-mix(in srgb,var(--paper) 90%,transparent);
+  --sketch-shadow:4px 4px 4px color-mix(in srgb,var(--error-bg) 88%,transparent),
+                  inset 8px 8px 10px color-mix(in srgb,var(--paper) 40%,transparent);
+}
+
+[data-theme="teal"]{
+  --bg:#FBF8E9; --surface:#FFFEF7;
+  --ink:#1A4F4C; --ink-muted:#2F7A73;
+  --line:#C6D7DB; --highlight:#EFC4CE;
+  --error:#B8452A; --error-bg:#F4D9CF; --done:#D5E8D4;
+  --btn-clicked-border:var(--ink-muted);
+}
+
+@font-face{
+  font-family:"Permanent Marker";
+  src:url("fonts/PermanentMarker-Regular.ttf") format("truetype");
+  font-display:block;
+}
+@font-face{
+  font-family:"Fredoka";
+  src:url("fonts/Fredoka-VariableFont_wdth,wght.ttf") format("truetype");
+  font-weight:300 700;
+  font-display:block;
+}
+@font-face{
+  font-family:"Fredericka Wordmark";
+  src:url("fonts/fredericka-wordmark-subset.woff2") format("woff2"),
+      url("fonts/FrederickatheGreat-Regular.ttf") format("truetype");
+  font-display:block;
+}
+:root{
+  --deco-1:#A87DB8; --deco-2:#9284BF; --deco-3:#878AC1; --deco-4:#5B8FD0;
+  --deco-5:#4F92D4; --deco-6:#3E9C8C; --deco-7:#1F55A6;
+  --frame-width:6px;
+}

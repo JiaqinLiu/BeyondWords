@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en" data-theme="summer">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BeyondWords</title>
+  <style>#viewport{display:none}#load-error{display:block;font:20px/1.6 system-ui,sans-serif;padding:32px;max-width:640px;color:#1F55A6}</style>
+  <link rel="stylesheet" href="design-system/tokens.css">
+  <link rel="stylesheet" href="design-system/components.css">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/dev-beta.css">
+  <link rel="stylesheet" href="css/paper.css">
+</head>
+<body>
+<div id="load-error" role="alert">
+  <strong>Some files of this page did not load.</strong><br>
+  Please reload the page. If you downloaded it as a zip, unzip the whole folder first, then open BeyondWords.html inside it.
+</div>
+
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <filter id="torn" x="-4%" y="-6%" width="108%" height="112%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="11" result="noise"/>
+    <feDisplacementMap in="SourceGraphic" in2="noise" scale="9" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+  <filter id="torn2" x="-4%" y="-8%" width="108%" height="116%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.024 0.05" numOctaves="2" seed="29" result="noise"/>
+    <feDisplacementMap in="SourceGraphic" in2="noise" scale="12" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+  <filter id="torn3" x="-4%" y="-8%" width="108%" height="116%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="3" seed="57" result="noise"/>
+    <feDisplacementMap in="SourceGraphic" in2="noise" scale="8" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+  <filter id="rough" filterUnits="userSpaceOnUse" x="-200" y="-200" width="6000" height="1400">
+    <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="2" seed="4" result="noise"/>
+    <feDisplacementMap in="SourceGraphic" in2="noise" scale="5" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+
+<div id="viewport">
+<div id="stage" class="stage">
+
+  <div id="digit" class="digit" aria-hidden="true" hidden></div>
+  <p id="linger" class="linger" role="status" hidden>Take your time. When you're ready, tap Continue to share how it went.</p>
+
+  <section id="view-welcome" class="view" data-step="s1" tabindex="-1" aria-label="Welcome">
+    <div class="wl-hero" id="wl-hero">
+      <p class="wl-hello">Welcome to</p>
+      <h1 class="hero wl-word">BeyondWords</h1>
+      <canvas class="wl-eraser" id="wl-eraser" aria-hidden="true"></canvas>
+    </div>
+
+    <div class="wl-block wl-voice" id="wl-voice">
+      <p class="wl-line" data-k="guided">This activity is guided by voice.</p>
+      <p class="wl-line" data-k="volume">Please turn your volume up.</p>
+      <p class="wl-line" data-k="aloud" data-s="aloud">We recommend playing the audio aloud,</p>
+      <p class="wl-line" data-k="follow" data-s="aloud">so you and your child can both follow along.</p>
+      <p class="wl-line wl-small wl-gap" data-k="phones">Prefer to listen on your own? Headphones work too.</p>
+      <p class="wl-line wl-small" data-k="quiet">Prefer a quiet experience? You can switch to silent mode in Settings.</p>
+    </div>
+
+    <div class="wl-block wl-test" id="wl-test">
+      <p class="wl-line" data-k="test1" data-s="test">Test your sound setting &amp;</p>
+      <p class="wl-line" data-k="test2" data-s="test">Choose the guidance voice that you like below.</p>
+    </div>
+    <div class="wl-row wl-voices" id="wl-voices" role="group" aria-label="Guidance voice">
+      <button type="button" class="btn wl-btn" data-voice="female" aria-pressed="false" style="width:277px">Female Voice</button>
+      <button type="button" class="btn wl-btn" data-voice="male" aria-pressed="false" style="width:277px">Male Voice</button>
+    </div>
+    <div class="wl-row wl-allset" id="wl-allset">
+      <button type="button" class="btn wl-btn" id="wl-allset-btn" style="width:397px">All set! Let’s Move On!</button>
+    </div>
+
+    <div class="wl-page" id="wl-p5" data-page="p5">
+      <div class="wl-page-text">
+        <p class="wl-line" data-k="d1" data-s="d">This activity is designed for you and your child to</p>
+        <p class="wl-line" data-k="d2" data-s="d">enjoy together.</p>
+        <p class="wl-line wl-para" data-k="d3">Find a quiet moment and take your time.</p>
+      </div>
+      <div class="wl-row"><button type="button" class="btn wl-btn" data-next="p6" style="width:180px">Continue</button></div>
+    </div>
+
+    <div class="wl-page" id="wl-p6" data-page="p6">
+      <div class="wl-page-text">
+        <p class="wl-line" data-k="o1" data-s="o12">In this activity, you'll spend some time observing</p>
+        <p class="wl-line" data-k="o2" data-s="o12">your child as they draw.</p>
+        <p class="wl-line wl-para" data-k="o3" data-s="o34">Please make sure your child feels comfortable</p>
+        <p class="wl-line" data-k="o4" data-s="o34">being observed while drawing.</p>
+        <p class="wl-line wl-small wl-gap" data-k="o5">If not, that’s okay. Just choose “<strong>Non-Observation Mode</strong>” below.</p>
+      </div>
+      <div class="wl-row wl-row--split">
+        <button type="button" class="btn wl-btn" aria-disabled="true" data-tip="Coming soon" style="width:397px">Non-Observation Mode</button>
+        <button type="button" class="btn wl-btn" data-next="p7" data-observe="on" style="width:278px">Let’s Continue</button>
+      </div>
+    </div>
+
+    <div class="wl-page" id="wl-p7" data-page="p7">
+      <div class="wl-page-text">
+        <p class="wl-line" data-k="right1" data-s="right">There’s no right or wrong way to draw, talk, or</p>
+        <p class="wl-line" data-k="right2" data-s="right">express yourself.</p>
+        <p class="wl-line wl-para" data-k="mis">Misunderstandings are normal.</p>
+        <p class="wl-line wl-para" data-k="simply1" data-s="simply">Simply stay curious and enjoy getting to know each</p>
+        <p class="wl-line" data-k="simply2" data-s="simply">other better, one step at a time.</p>
+      </div>
+      <div class="wl-row"><button type="button" class="btn wl-btn" id="wl-start" style="width:278px">Let’s Get Started!</button></div>
+    </div>
+  </section>
+
+  <section id="view-home" class="view" tabindex="-1" aria-label="Home">
+    <h1 class="hero">BeyondWords</h1>
+    <p class="dev-note" id="dev-note" aria-live="polite"></p>
+    <div class="dev-badge" id="dev-badge" role="status">Developer Mode <button type="button" id="dev-exit">Exit</button></div>
+    <nav class="entries" aria-label="Main">
+      <button type="button" class="entry" data-go="onboard" data-dev-swap>Onboard Guidance</button>
+      <button type="button" class="entry is-active" data-go="start" data-default>Start New Session</button>
+      <button type="button" class="entry" data-go="history">History Gallery</button>
+      <button type="button" class="entry" data-go="reflection">Reflection</button>
+    </nav>
+  </section>
+
+  <section id="view-onboard" class="view" tabindex="-1" aria-labelledby="onboard-h">
+    <h1 id="onboard-h" class="page-title">Onboarding Guidance</h1>
+    <div class="card ob-card">
+      <div id="ob-body" class="ob-body" aria-live="polite"></div>
+      <div class="ob-nav">
+        <button type="button" class="btn ob-btn" id="ob-prev">Previous</button>
+        <ol id="ob-dots" class="ob-dots" aria-label="Pages"></ol>
+        <button type="button" class="btn ob-btn" id="ob-next">Next</button>
+      </div>
+      <p id="ob-count" class="sr-only" aria-live="polite"></p>
+    </div>
+    <div class="ob-video"><span class="ob-video-h">Guidance<br>Video</span><span class="ob-video-s">Coming soon</span></div>
+    <div class="page-actions"><button type="button" class="btn" data-go="home">Homepage</button></div>
+  </section>
+
+  <section id="view-workbench" class="view" tabindex="-1" aria-labelledby="workbench-h">
+    <h1 id="workbench-h" class="page-title">Workbench</h1>
+    <div class="wb-grid">
+      <button type="button" class="wb-slot wb-slot--live" data-go="printercheck"><span class="wb-tag">Preview</span><img class="wb-illus" src="assets/workbench/wb-check.png" alt=""><h2>Printer check</h2><p>Run the printer hundreds of times and check every pixel against the margin.</p></button>
+      <div class="wb-slot"><span class="wb-tag wb-tag--soon">Coming soon</span><img class="wb-illus" src="assets/workbench/wb-sketches.png" alt=""><h2>Sketch upload</h2><p>Add line sketches and see the limits they must pass.</p></div>
+      <button type="button" class="wb-slot wb-slot--live" data-go="databoard"><span class="wb-tag">Preview</span><img class="wb-illus" src="assets/workbench/wb-data.png" alt=""><h2>Sketch &amp; History data</h2><p>How each sketch and each session has been used.</p></button>
+    </div>
+    <div class="page-actions"><button type="button" class="btn" data-go="home">Homepage</button></div>
+  </section>
+
+  <section id="view-databoard" class="view" tabindex="-1" aria-labelledby="db-title">
+    <h1 id="db-title" class="page-title">Sketch &amp; History Data</h1>
+    <p class="pc-sub">Preview · designer data</p>
+    <div id="db-kpis" class="db-kpis"></div>
+    <div class="db-left">
+      <div id="db-sketches" class="db-sketches"></div>
+      <p id="db-sk-note" class="db-small db-note"></p>
+    </div>
+    <div id="db-right" class="db-right" aria-live="polite"></div>
+    <div class="page-actions"><button type="button" class="btn" data-go="workbench">Workbench</button><button type="button" class="btn" data-go="home">Homepage</button></div>
+  </section>
+
+  <section id="view-printercheck" class="view" tabindex="-1" aria-labelledby="pc-h">
+    <h1 id="pc-h" class="page-title">Printer Check</h1>
+    <p class="pc-sub">Preview · layout not final</p>
+    <div class="pc-left">
+      <div id="pc-controls" class="pc-controls"></div>
+      <div id="pc-summary" class="pc-summary" aria-live="polite"></div>
+    </div>
+    <div id="pc-grid" class="pc-grid"></div>
+    <div id="pc-dists" class="pc-dists" aria-label="How the printer sampled"></div>
+    <div id="pc-inspect" class="pc-inspect" role="dialog" aria-label="One card" hidden></div>
+    <div class="page-actions"><button type="button" class="btn" data-go="workbench">Workbench</button><button type="button" class="btn" data-go="home">Homepage</button></div>
+  </section>
+
+  <section id="view-guide" class="view" tabindex="-1" aria-labelledby="guide-title">
+    <div class="outof" aria-hidden="true">Out of 7</div>
+    <div class="card guide-card">
+      <img id="guide-illus" class="guide-illus" alt="">
+      <h1 id="guide-title" class="t-h2 guide-title"></h1>
+      <ol id="guide-dots" class="dots"></ol>
+    </div>
+    <div id="guide-actions" class="stage-actions"></div>
+  </section>
+
+  <section id="view-sketch" class="view" data-enter="drawer" tabindex="-1" aria-labelledby="sk-h">
+    <div class="sk-right" aria-hidden="true"></div>
+    <div class="sk-left">
+      <h1 id="sk-h" class="sk-title">Sketch<br>Library</h1>
+      <div id="sk-settings" class="sk-settings">
+        <div class="dd" id="dd-paper"></div>
+        <div class="sk-custom" id="sk-custom" hidden>
+          <label class="sk-dim"><span>Width:</span>
+            <input class="field sk-input" id="sk-w" type="text" inputmode="numeric" maxlength="3" autocomplete="off" aria-describedby="sk-range">
+            <span>mm</span></label>
+          <label class="sk-dim"><span>Height:</span>
+            <input class="field sk-input" id="sk-h-in" type="text" inputmode="numeric" maxlength="3" autocomplete="off" aria-describedby="sk-range">
+            <span>mm</span></label>
+          <p class="field-msg" id="sk-range" hidden><span class="num">50–420</span> mm</p>
+        </div>
+        <div class="dd" id="dd-direction"></div>
+        <div class="dd" id="dd-margin"></div>
+        <button type="button" class="btn btn--long sk-decide" id="sk-decide">Decide it for me</button>
+      </div>
+      <button type="button" class="btn btn--long sk-generate" id="sk-generate">Generate Cards</button>
+    </div>
+    <button type="button" class="btn btn--long sk-print" id="sk-print" disabled>Print Outcome</button>
+    <p class="sk-status" id="sk-status" role="status"></p>
+    <div class="sk-grid" id="sk-grid" aria-label="Card previews">
+      <div class="sk-cell"><div class="sk-frame"><canvas aria-label="Card 1"></canvas></div></div>
+      <div class="sk-cell"><div class="sk-frame"><canvas aria-label="Card 2"></canvas></div></div>
+      <div class="sk-cell"><div class="sk-frame"><canvas aria-label="Card 3"></canvas></div></div>
+      <div class="sk-cell"><div class="sk-frame"><canvas aria-label="Card 4"></canvas></div></div>
+    </div>
+  </section>
+
+  <section id="view-notes" class="view" tabindex="-1" aria-labelledby="notes-h">
+    <div class="card notes-card">
+      <h1 id="notes-h" class="notes-title">Things I noticed</h1>
+      <div id="notes-rows" class="rows"></div>
+      <button type="button" class="btn notes-save" id="notes-save" aria-disabled="true">Save</button>
+    </div>
+  </section>
+
+  <!-- ============ More Questions ============ -->
+  <section id="view-more" class="view" tabindex="-1" aria-labelledby="more-h">
+    <h1 id="more-h" class="t-h2 more-title">More Questions<br>for Inspiration</h1>
+    <div id="more-cards" class="more-cards"></div>
+    <div class="stage-actions">
+      <button type="button" class="btn btn--long" id="more-batch">Change a batch</button>
+      <button type="button" class="btn" id="more-continue">Continue</button>
+    </div>
+  </section>
+
+  <section id="view-eval" class="view" tabindex="-1" aria-labelledby="eval-q">
+    <div class="card eval-card">
+      <div class="eval-body" id="eval-body">
+        <div class="eval-col"><div class="eval-inner" id="eval-inner">
+          <h1 id="eval-q" class="t-h2 eval-q"></h1>
+          <div class="eval-scale">
+            <span class="eval-end" aria-hidden="true">Very<br>Unhappy</span>
+            <div id="eval-faces" class="eval-faces" role="radiogroup" aria-labelledby="eval-q"></div>
+            <span class="eval-end" id="eval-end-r" aria-hidden="true"><span id="eval-end-r-text">Very<br>Happy</span></span>
+          </div>
+        </div></div>
+      </div>
+      <button type="button" class="btn eval-btn" id="eval-btn" disabled>Continue</button>
+    </div>
+  </section>
+
+  <!-- ============ Final Note ============ -->
+  <section id="view-final" class="view" tabindex="-1" aria-labelledby="final-h">
+    <div class="card final-card">
+      <h1 id="final-h" class="t-h2 final-title">After today’s activity,<br>I found …</h1>
+      <div id="final-rows" class="rows rows--plain"></div>
+    </div>
+    <div class="stage-actions"><button type="button" class="btn" id="final-done">Done</button></div>
+  </section>
+
+  <section id="view-history" class="view" data-enter="slide" tabindex="-1" aria-labelledby="history-h">
+    <h1 id="history-h" class="g-title">History Gallery</h1>
+    <div class="g-views">
+      <span class="g-view is-current" aria-current="true">Gallery View</span>
+      <span class="g-view-later">
+        <span class="g-view" aria-disabled="true" data-tip="Coming soon">List View</span>
+        <span class="g-view" aria-disabled="true" data-tip="Coming soon">Calendar View</span>
+      </span>
+    </div>
+    <div id="gallery-grid" class="g-grid"></div>
+    <div class="g-actions">
+      <button type="button" class="btn" data-go="reflection">Reflection</button>
+      <button type="button" class="btn" data-go="home">Homepage</button>
+    </div>
+  </section>
+
+  <section id="view-reflection" class="view" data-enter="slide" tabindex="-1" aria-label="Reflection">
+    <div class="rf-right" aria-hidden="true"></div>
+    <nav class="rf-tabs" aria-label="Reflection pages">
+      <button type="button" class="rf-tab" data-tab="dashboard">Dashboard</button>
+      <button type="button" class="rf-tab" data-tab="words">Word Trend</button>
+      <div class="rf-subs" data-for="words" hidden>
+        <button type="button" class="rf-subtab" data-sub="glass">Attention Map</button>
+      </div>
+      <button type="button" class="rf-tab" data-tab="insp">Inspiration</button>
+      <div class="rf-subs" data-for="insp" hidden>
+        <button type="button" class="rf-subtab" data-sub="lines">One sketch, many drawings</button>
+      </div>
+    </nav>
+    <div class="rf-side">
+      <div class="dd dd--up" id="rf-range">
+        <span class="dd-label" id="rf-range-label">Range</span>
+        <div class="dd-box">
+          <ul class="dd-list" id="rf-range-list" role="listbox" aria-labelledby="rf-range-label" hidden></ul>
+          <button type="button" class="dd-btn" id="rf-range-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="rf-range-label rf-range-value">
+            <span class="dd-value" id="rf-range-value"></span>
+            <svg viewBox="0 0 22 22" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14l7-7 7 7"/></svg>
+          </button>
+        </div>
+      </div>
+      <button type="button" class="btn" data-go="history">Gallery</button>
+      <button type="button" class="btn" data-go="home">Homepage</button>
+    </div>
+
+    <div id="rf-dashboard" class="rf-panel">
+      <h1 class="sr-only" id="rf-dom-h">Drawing</h1>
+      <div class="rf-dom" id="rf-dom" data-mode="drawing">
+        <button type="button" class="rf-word rf-word--drawing" id="rf-word-drawing" data-domain="drawing"><span class="rf-word-t">Drawing</span></button>
+        <svg class="rf-slash" viewBox="0 0 700 100" preserveAspectRatio="none" aria-hidden="true"><path d="M2 96 C 200 70, 420 40, 698 4"/></svg>
+        <button type="button" class="rf-word rf-word--chat" id="rf-word-chat" data-domain="chat"><span class="rf-word-t">Discussion</span></button>
+      </div>
+      <div id="rf-summary" class="rf-summary" aria-live="polite"></div>
+      <div class="rf-chart-wrap" id="rf-chart-wrap"><svg id="rf-chart" class="rf-chart" viewBox="0 0 844 520" role="group" aria-label="How your guesses and your child's answers compare, oldest on the left"></svg></div>
+      <p id="rf-empty" class="rf-none rf-chart-empty" hidden>Not enough records in this range yet.</p>
+      <ul class="rf-legend">
+        <li><svg class="face face--4" viewBox="0 0 82 82" aria-hidden="true"><circle cx="41" cy="41" r="38"/><line x1="30" y1="27" x2="30" y2="40"/><line x1="52" y1="27" x2="52" y2="40"/><path d="M26 48 Q41 66 56 48"/></svg>Your child’s answer</li>
+        <li><svg class="lg-guess" viewBox="0 0 40 40" aria-hidden="true"><circle class="ch-guess" cx="20" cy="20" r="15"/></svg>Your guess</li>
+        <li><svg class="lg-gap" viewBox="0 0 70 20" aria-hidden="true"><line class="ch-gap" x1="8" y1="10" x2="62" y2="10"/></svg>The difference</li>
+      </ul>
+      <button type="button" class="btn btn--long rf-corner" id="rf-to-words">Check Word Trend</button>
+    </div>
+
+    <div id="rf-words" class="rf-panel" hidden>
+      <div id="rf-cloud" class="rf-box rf-cloud" aria-label="Words that came up most in your notes"></div>
+      <h2 class="rf-q" id="rf-focus-q">Next time, I want to try to focus on …</h2>
+      <button type="button" class="rf-more-ideas" id="rf-focus-more">Other ideas</button>
+      <div id="rf-focus-choices" class="choices" role="radiogroup" aria-labelledby="rf-focus-q"></div>
+      <p class="rf-tail" aria-hidden="true">during our next activity.</p>
+      <p id="rf-focus-msg" class="rf-msg" role="status" hidden></p>
+      <button type="button" class="btn rf-corner" id="rf-focus-save" disabled>Save</button>
+    </div>
+
+    <div id="rf-words-beta" class="rf-panel" hidden>
+      <div id="rf-wtb-stage" class="wtb-stage"></div>
+      <h2 class="rf-q" id="rf-wtb-q">Next time, I want to try to focus on …</h2>
+      <p class="wtb-ctx" id="rf-wtb-ctx"></p>
+      <div id="rf-wtb-choices" class="choices" role="radiogroup" aria-labelledby="rf-wtb-q"></div>
+      <p class="rf-tail" aria-hidden="true">during our next activity.</p>
+      <p id="rf-wtb-msg" class="rf-msg" role="status" hidden></p>
+      <button type="button" class="btn rf-corner" id="rf-wtb-save" disabled>Save</button>
+    </div>
+
+    <div id="rf-insp" class="rf-panel" hidden>
+      <div id="rf-diary" class="rf-box rf-diary"></div>
+      <h2 class="rf-q" id="rf-new-q">These drawings look really interesting! Maybe look through a few of them together next time. Would you like to try something new in the next session?</h2>
+      <div id="rf-new-choices" class="choices" role="radiogroup" aria-labelledby="rf-new-q"></div>
+      <p id="rf-new-msg" class="rf-msg" role="status" hidden></p>
+      <button type="button" class="btn rf-corner" id="rf-new-save" disabled>Save</button>
+    </div>
+
+    <div id="rf-insp-beta" class="rf-panel" hidden></div>
+  </section>
+
+  <div id="detail" class="detail" role="dialog" aria-modal="true" aria-labelledby="detail-date" hidden>
+    <div class="card detail-card">
+      <h1 id="detail-date" class="detail-date"></h1>
+      <div id="detail-col" class="detail-col" tabindex="0"></div>
+    </div>
+    <div id="detail-drawing" class="detail-drawing"></div>
+    <div class="detail-actions"><button type="button" class="btn btn--long" id="detail-back">Back to Gallery</button></div>
+  </div>
+
+</div>
+</div>
+
+<audio id="voice" preload="auto"></audio>
+
+<script async src="sketches/library-data.js"></script>
+
+<script src="js/sketch-core/random.js"></script>
+<script src="js/sketch-core/hull.js"></script>
+<script src="js/sketch-core/geometry.js"></script>
+<script src="js/sketch-core/rules.js"></script>
+<script src="js/sketch-core/placement.js"></script>
+<script src="js/sketch-core/sketch-prep.js"></script>
+<script src="js/sketch-core/library.js"></script>
+<script src="js/sketch-core/draw.js"></script>
+
+<script src="js/paper-texture.js"></script>
+<script src="js/focus-library.js"></script>
+<script src="js/sample-data.js"></script>
+<script src="assets/samples/colours.js"></script>
+<script src="js/bw-assets.js"></script>
+<script src="js/app.js"></script>
+<script src="js/hand.js"></script>
+<script src="js/guide.js"></script>
+<script src="js/sketch-library.js"></script>
+<script src="js/pages.js"></script>
+<script src="js/history.js"></script>
+<script src="js/lines-beta.js"></script>
+<script src="js/reflection.js"></script>
+<script src="js/welcome.js"></script>
+
+<script src="js/vendor/d3-delaunay.min.js"></script>
+<script src="js/word-trend-beta-tags.js"></script>
+<script src="js/word-trend-beta.js"></script>
+<script src="js/dev-mode.js"></script>
+<script src="js/printer-check.js"></script>
+<script src="assets/samples/subjects.js"></script>
+<script src="js/data-board.js"></script>
+<script src="js/onboard.js"></script>
+<script src="js/paper.js"></script>
+</body>
+</html>

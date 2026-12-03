@@ -1,0 +1,5 @@
+:root{--paper-tex:.05}
+#stage{z-index:1}
+#paper-tex{position:fixed;left:50%;top:50%;width:200vmax;height:200vmax;margin:-100vmax 0 0 -100vmax;z-index:0;pointer-events:none;
+  mix-blend-mode:multiply;opacity:var(--paper-tex);background-repeat:repeat;background-size:1800px auto;transform-origin:50% 50%}
+@media print{#paper-tex{display:none}}

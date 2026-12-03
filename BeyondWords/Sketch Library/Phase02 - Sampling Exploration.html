@@ -1,0 +1,761 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sampling Exploration</title>
+<style>
+:root{
+  --bg:#f6f4f1; --panel:#ffffff; --ink:#26211d; --muted:#7a716a; --line:#e3ddd6;
+  --accent:#5b2a1e; --accent-soft:#f1e7e2; --out:#c62828; --out-soft:#fdecea; --ok:#2e7d4f;
+  --paper:#ffffff; --margin:#b9b0a6;
+  --f:"Inter","Helvetica Neue",Arial,system-ui,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#1c1a18; --panel:#262320; --ink:#ede7e1; --muted:#a39a92; --line:#3a3530;
+  --accent:#e0a48f; --accent-soft:#3a2c26; --out:#ff6b6b; --out-soft:#3d2423; --ok:#6fcf97;
+  --paper:#f7f5f2; --margin:#b9b0a6;}}
+:root[data-theme="dark"]{
+  --bg:#1c1a18; --panel:#262320; --ink:#ede7e1; --muted:#a39a92; --line:#3a3530;
+  --accent:#e0a48f; --accent-soft:#3a2c26; --out:#ff6b6b; --out-soft:#3d2423; --ok:#6fcf97;
+  --paper:#f7f5f2; --margin:#b9b0a6;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);font-size:15px;line-height:1.55}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 16px 60px}
+h1{font-size:1.5rem;margin:0 0 4px}
+h2{font-size:1.05rem;margin:0 0 12px}
+.lead{color:var(--muted);margin:0 0 20px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:16px}
+.row{display:grid;grid-template-columns:260px 1fr;gap:18px}
+@media (max-width:760px){.row{grid-template-columns:1fr}}
+.preview{border:1px dashed var(--line);border-radius:8px;background:var(--paper);aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.preview img{max-width:100%;max-height:100%}
+.small{font-size:.82rem;color:var(--muted)}
+label.btn,button{font:inherit;font-size:.9rem;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:6px;padding:7px 14px;cursor:pointer}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) label.btn,:root:not([data-theme="light"]) button{color:#1c1a18}}
+button.ghost,label.ghost{background:transparent;color:var(--accent)}
+button:disabled{opacity:.45;cursor:not-allowed}
+input[type=file]{display:none}
+input[type=number],input[type=text],select{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);width:110px}
+textarea{width:100%;min-height:230px;font-family:var(--mono);font-size:.8rem;line-height:1.5;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);resize:vertical;tab-size:2}
+.ctrls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.chips button{background:var(--accent-soft);color:var(--accent);border-color:transparent;padding:4px 10px;font-size:.82rem}
+.status{font-size:.85rem;color:var(--muted);min-height:1.4em}
+.status.err{color:var(--out)}
+.stats{display:flex;flex-wrap:wrap;gap:22px;margin:4px 0 14px}
+.stat b{display:block;font-size:1.4rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:10px}
+.cell{cursor:pointer;border-radius:6px;padding:4px;border:1px solid transparent}
+.cell:hover{border-color:var(--line)}
+.cell canvas{width:100%;height:auto;display:block;border-radius:2px}
+.cell .cap{font-size:.7rem;color:var(--muted);line-height:1.35;margin-top:3px}
+.cell.out{background:var(--out-soft)}
+.cell.out .cap{color:var(--out)}
+.cell.mis{outline:2px dashed var(--out);outline-offset:-2px}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th:nth-child(2),td:nth-child(2){text-align:left}
+#tbl input[type=checkbox],#selAll{margin:0;cursor:pointer}
+th{color:var(--muted);font-weight:500}
+td.bad{color:var(--out);font-weight:600}
+td.good{color:var(--ok)}
+.tw{overflow-x:auto}
+.overlay{position:fixed;inset:0;background:rgba(20,18,16,.92);z-index:50;display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px}
+.overlay.on{display:flex}
+.overlay .bar{display:flex;gap:10px;align-items:center;color:#eee;margin-bottom:10px;flex-wrap:wrap;justify-content:center}
+.overlay canvas{max-width:100%;max-height:calc(100vh - 90px);background:#fff;border-radius:4px}
+details summary{cursor:pointer;color:var(--muted);font-size:.85rem}
+pre{font-family:var(--mono);font-size:.76rem;background:var(--bg);padding:10px;border-radius:6px;overflow-x:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Sampling Exploration</h1>
+  <p class="lead">Pick a sketch from the library and paste a point-sampling script. The checker places the sketch 100 times with the same random placement routine, judges every placement against a ground truth built from all ink pixels, and renders each sheet as an independent check.</p>
+
+  <section class="panel">
+    <h2>1. Sketch and Margin</h2>
+    <div class="row">
+      <div>
+        <div class="preview" id="prev"><span class="small">No sketch yet</span></div>
+        <div class="ctrls">
+          <label>Sketch<br><select id="sketchSel"></select></label>
+          <button class="ghost" id="randomBtn" type="button" style="align-self:flex-end">Random sketch</button>
+          <label>Seed<br><input id="seedIn" type="number" value="20261102" step="1"></label>
+<button class="ghost" id="seedBtn" type="button" style="align-self:flex-end">New seed</button>
+        </div>
+        <div class="small" id="imgInfo"></div>
+      </div>
+      <div>
+        <div class="ctrls">
+          <label>Margin (mm)<br><input id="marginIn" type="number" value="10" min="0" step="0.5"></label>
+          <label>Ink threshold (luminance)<br><input id="thrIn" type="number" value="128" min="1" max="254" step="1"></label>
+          <label>Tolerance (mm)<br><input id="tolIn" type="number" value="0" min="0" step="0.05"></label>
+        </div>
+        <p class="small">Paper: A4 (210 × 297 mm). Random placement: counterclockwise rotation 0°–360°, mirrored with 50% probability, longest side 40–180 mm, position random within the margin. Every run starts from the same random seed. Rotation, mirroring and size stay the same across methods as long as the same draws fit; the position is chosen inside each method's own safe range, so it can differ between methods.</p>
+        <p class="small">Sampling scripts always receive ink pixels with luminance below 128. For judging, a pixel counts as ink when its luminance is below the ink threshold, and each such pixel is treated as a full pixel square. 128 matches the line as it appears; 245 also counts faint grey edges and compression noise, the strictest setting for print-critical margins.</p>
+        <p class="small">Overshoot up to the tolerance is reported but not counted as out of bounds. Use 0 for a zero-tolerance check. The tolerance should be at least about 1.5 pixels at the largest size (shown under the sketch).</p>
+        <p class="small">Independent check: each of the 100 sheets is also drawn at 6 px/mm with a 40 mm surround using the same ink threshold, and every ink pixel outside the margin is measured. It shares no geometry calculation with the sampling scripts or the ground truth. Because a render pixel is about 0.17 mm, the render check allows one extra render pixel on top of the tolerance.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>2. Point-Sampling Script</h2>
+    <div class="chips">
+      <span class="small" style="align-self:center">Load example:</span>
+      <button data-ex="grid">Grid Sampling</button>
+      <button data-ex="all">All Ink Pixels</button>
+      <button data-ex="ep">Endpoints & Extremes Sampling</button>
+      <button data-ex="hull">Convex Hull</button>
+    </div>
+    <div class="ctrls">
+      <label>Method name <input id="nameIn" type="text" value="" placeholder="e.g. Convex hull" style="width:160px"></label>
+    </div>
+    <textarea id="code" spellcheck="false" placeholder="Paste a sampling script that defines function getPoints(img) { ... }"></textarea>
+    <details style="margin-top:8px">
+      <summary>Script format</summary>
+      <pre>function getPoints(img) {
+  return [];
+}</pre>
+      <ul class="small">
+        <li><code>img.w</code>, <code>img.h</code>: image width and height in pixels</li>
+        <li><code>img.mask[i]</code>: 1 if pixel i is ink, otherwise 0, where i = y * img.w + x</li>
+        <li><code>img.lum[i]</code>: luminance of pixel i, 0 = black, 255 = white</li>
+        <li><code>img.inkPts</code>: all ink pixels as [x0, y0, x1, y1, ...]</li>
+        <li>Return value: sampled points as [[x, y], [x, y], ...]</li>
+      </ul>
+    </details>
+    <div class="ctrls">
+      <button id="runBtn">Run check</button>
+      <span class="status" id="status"></span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>3. 100 Placements</h2>
+    <div class="stats" id="stats"><span class="small">Results appear here after a run. Click any sheet to enlarge it.</span></div>
+    <p class="small">Red: out of bounds beyond the tolerance, by the ground truth or by the render check. Dashed outline: the render check found an overshoot that the ground truth missed.</p>
+    <div class="ctrls" id="gridBtns" hidden>
+      <button class="ghost" id="fullBtn">View all 100 full screen</button>
+      <button class="ghost" id="saveGridBtn">Save all 100 as image</button>
+    </div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section class="panel">
+    <h2>4. Results Table (Overview)</h2>
+    <p class="small">One row per run, judged with the ground truth. Out-of-bounds rate = placements whose ink goes beyond the margin by more than the tolerance ÷ placements that fit. Max overshoot is the raw largest value, including overshoots within the tolerance. Each n starts from the same seed, so the smaller runs are the first part of the larger ones.</p>
+    <div class="ctrls">
+        <button class="ghost" id="exportBtn">Export selected rows (.xlsx)</button>
+        <span class="small" id="exportInfo"></span>
+    </div>
+    <div class="tw"><table>
+        <thead><tr><th><input type="checkbox" id="selAll" title="Select all"></th><th>Method</th><th>Points</th><th>Margin</th><th>Ink</th><th>Tolerance</th><th>n = 100</th><th>n = 1000</th><th>n = 3000</th><th>n = 5000</th><th>Max overshoot</th></tr></thead>
+        <tbody id="tbl"><tr><td colspan="11" class="small" style="text-align:left">No runs yet.</td></tr></tbody>
+    </table></div>
+  </section>
+</div>
+
+<div class="overlay" id="ov">
+  <div class="bar"><span id="ovTitle"></span><button id="ovSave">Save image</button><button class="ghost" id="ovClose" style="color:#eee;border-color:#eee">Close</button></div>
+  <canvas id="ovCanvas"></canvas>
+</div>
+
+<script src="sketches/library-data.js"></script>
+<script>
+const PAPER = {w:210, h:297};
+const SIZE_MIN = 40, SIZE_MAX = 180;
+const N_SHOW = 100, N_TABLE = [100, 1000, 3000, 5000];
+const SEED = 20261102;
+const DRAW_LUM = 245;
+const RPX = 6, RPAD = 40;
+
+const EXAMPLES = {
+grid: {name:'Grid Sampling', code:`function getPoints(img) {
+  const step = 4, pts = [];
+  for (let y = 0; y < img.h; y += step)
+    for (let x = 0; x < img.w; x += step) {
+      if (img.mask[y * img.w + x]) pts.push([x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]);
+    }
+  return pts;
+}`},
+all: {name:'All Ink Pixels', code:`function getPoints(img) {
+  const p = img.inkPts, pts = [];
+  for (let k = 0; k < p.length; k += 2) {
+    const x = p[k], y = p[k + 1];
+    pts.push([x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]);
+  }
+  return pts;
+}`},
+ep: {name:'Endpoints & Extremes Sampling', code:`function getPoints(img) {
+  const { w, h, mask } = img;
+  const seen = new Uint8Array(w * h);
+  const pts = [];
+  const nb = [-1, 1, -w, w, -w - 1, -w + 1, w - 1, w + 1];
+  const sq = (x, y) => pts.push([x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]);
+
+  function farthest(start, comp) {
+    const dist = new Map([[start, 0]]);
+    const queue = [start];
+    let far = start;
+    for (let q = 0; q < queue.length; q++) {
+      const i = queue[q];
+      for (const d of nb) {
+        const j = i + d;
+        if (j < 0 || j >= w * h || !mask[j] || !comp.has(j) || dist.has(j)) continue;
+        if (Math.abs((j % w) - (i % w)) > 1) continue;
+        dist.set(j, dist.get(i) + 1);
+        queue.push(j);
+        if (dist.get(j) > dist.get(far)) far = j;
+      }
+    }
+    return far;
+  }
+
+  for (let s = 0; s < w * h; s++) {
+    if (!mask[s] || seen[s]) continue;
+    const comp = new Set([s]);
+    const stack = [s];
+    seen[s] = 1;
+    while (stack.length) {
+      const i = stack.pop();
+      for (const d of nb) {
+        const j = i + d;
+        if (j < 0 || j >= w * h || !mask[j] || seen[j]) continue;
+        if (Math.abs((j % w) - (i % w)) > 1) continue;
+        seen[j] = 1; comp.add(j); stack.push(j);
+      }
+    }
+    if (comp.size < 20) continue;
+    const a = farthest(s, comp);
+    const b = farthest(a, comp);
+    sq(a % w, Math.floor(a / w));
+    sq(b % w, Math.floor(b / w));
+  }
+
+  const p = img.inkPts;
+  let L = 0, R = 0, T = 0, B = 0;
+  for (let k = 0; k < p.length; k += 2) {
+    if (p[k] < p[L]) L = k;
+    if (p[k] > p[R]) R = k;
+    if (p[k + 1] < p[T + 1]) T = k;
+    if (p[k + 1] > p[B + 1]) B = k;
+  }
+  for (const k of [L, R, T, B]) sq(p[k], p[k + 1]);
+  return pts;
+}`},
+hull: {name:'Convex Hull', code:`function getPoints(img) {
+  const { w, h, mask } = img, v = [];
+  for (let y = 0; y < h; y++) {
+    let a = -1, b = -1;
+    for (let x = 0; x < w; x++) if (mask[y * w + x]) { if (a < 0) a = x; b = x; }
+    if (a >= 0) v.push([a, y], [a, y + 1], [b + 1, y], [b + 1, y + 1]);
+  }
+  v.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lower = [], upper = [];
+  for (const q of v) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], q) <= 0) lower.pop();
+    lower.push(q);
+  }
+  for (let i = v.length - 1; i >= 0; i--) {
+    const q = v[i];
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], q) <= 0) upper.pop();
+    upper.push(q);
+  }
+  lower.pop(); upper.pop();
+  return lower.concat(upper);
+}`}
+};
+
+const $ = id => document.getElementById(id);
+$('seedBtn').onclick = () => { $('seedIn').value = Math.floor(Math.random() * 1e9); };
+let IMG = null;
+let inkCanvas = null;
+let maskCache = { thr: -1, canvas: null };
+let lastPlacements = [];
+let rows = [];
+
+function setStatus(t, err){ const s=$('status'); s.textContent=t; s.className='status'+(err?' err':''); }
+
+function loadImage(src, label){
+  const im = new Image();
+  im.onload = () => {
+    const cap = 1600, sc = Math.min(1, cap / Math.max(im.width, im.height));
+    const w = Math.round(im.width * sc), h = Math.round(im.height * sc);
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
+    g.drawImage(im, 0, 0, w, h);
+    const d = g.getImageData(0, 0, w, h);
+    const mask = new Uint8Array(w * h), lum = new Uint8Array(w * h), ink = [];
+    let x0 = w, x1 = 0, y0 = h, y1 = 0;
+    for (let i = 0; i < w * h; i++) {
+      const r = d.data[i*4], gg = d.data[i*4+1], b = d.data[i*4+2];
+      const L = Math.round(0.299*r + 0.587*gg + 0.114*b);
+      lum[i] = L;
+      if (L < 128) {
+        mask[i] = 1; const x = i % w, y = (i / w) | 0; ink.push(x, y);
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      }
+      d.data[i*4+3] = L < DRAW_LUM ? Math.min(255, Math.round((255 - L) * 1.6)) : 0;
+    }
+    if (!ink.length) { setStatus('No ink found. Try an image with dark lines on a white background.', true); return; }
+    g.putImageData(d, 0, 0);
+    inkCanvas = c;
+    maskCache = { thr: -1, canvas: null };
+    const inkPts = Int32Array.from(ink);
+    IMG = { w, h, mask, lum, inkPts, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, longest: Math.max(x1 - x0, y1 - y0) || 1, truthPts: null };
+    IMG.label = label;
+    $('prev').innerHTML = ''; const pi = new Image(); pi.src = src; $('prev').appendChild(pi);
+    $('imgInfo').textContent = `${label}  ${w} × ${h} px, ${(inkPts.length/2).toLocaleString()} ink pixels, 1 px ≈ ${(SIZE_MAX / IMG.longest).toFixed(3)} mm at the largest size`;
+    setStatus('Sketch loaded.');
+  };
+  im.onerror = () => setStatus('Could not read the image. Try a PNG or JPG.', true);
+  im.src = src;
+}
+const LIB = (window.SKETCH_LIBRARY_EMBEDDED || []).map(e => ({ src: e.src, label: 'Sketch ' + e.name.replace(/\.\w+$/, '') }));
+LIB.forEach((s, i) => { const o = document.createElement('option'); o.value = String(i); o.textContent = s.label; $('sketchSel').appendChild(o); });
+function randomIndex(){ let i = Math.floor(Math.random() * LIB.length); if (LIB.length > 1 && String(i) === $('sketchSel').value) i = (i + 1) % LIB.length; return i; }
+function pickSketch(i){ if (!LIB[i]) return; $('sketchSel').value = String(i); loadImage(LIB[i].src, LIB[i].label); }
+$('sketchSel').onchange = () => pickSketch(Number($('sketchSel').value));
+$('randomBtn').onclick = () => pickSketch(randomIndex());
+
+function truthHull(lum, w, h, thr){
+  const v = [];
+  for (let y = 0; y < h; y++) {
+    let a = -1, b = -1;
+    for (let x = 0; x < w; x++) if (lum[y * w + x] < thr) { if (a < 0) a = x; b = x; }
+    if (a < 0) continue;
+    v.push(a, y, a, y + 1, b + 1, y, b + 1, y + 1);
+  }
+  return Float64Array.from(hullOf(v).flat());
+}
+
+function maskCanvasFor(thr){
+  if (maskCache.thr === thr && maskCache.canvas) return maskCache.canvas;
+  const { w, h, lum } = IMG;
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  const d = g.createImageData(w, h);
+  for (let i = 0; i < w * h; i++) if (lum[i] < thr) d.data[i * 4 + 3] = 255;
+  g.putImageData(d, 0, 0);
+  maskCache = { thr, canvas: c };
+  return c;
+}
+
+function hullOf(p){
+  const a = []; for (let k = 0; k < p.length; k += 2) a.push([p[k], p[k+1]]);
+  a.sort((u, v) => u[0] - v[0] || u[1] - v[1]);
+  const cr = (o, u, v) => (u[0]-o[0])*(v[1]-o[1]) - (u[1]-o[1])*(v[0]-o[0]);
+  const lo = [], up = [];
+  for (const q of a) { while (lo.length >= 2 && cr(lo[lo.length-2], lo[lo.length-1], q) <= 0) lo.pop(); lo.push(q); }
+  for (let i = a.length - 1; i >= 0; i--) { const q = a[i]; while (up.length >= 2 && cr(up[up.length-2], up[up.length-1], q) <= 0) up.pop(); up.push(q); }
+  lo.pop(); up.pop(); return lo.concat(up);
+}
+
+document.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => {
+  const ex = EXAMPLES[b.dataset.ex]; $('code').value = ex.code; $('nameIn').value = ex.name;
+});
+
+function rng(seed){ let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+function extent(pts, pl){
+  const c = Math.cos(pl.rad), s = Math.sin(pl.rad), k = pl.k, f = pl.flip ? -1 : 1, cx = IMG.cx, cy = IMG.cy;
+  let a = Infinity, b = -Infinity, u = Infinity, v = -Infinity;
+  for (let i = 0, n = pts.length; i < n; i += 2) {
+    const dx = (pts[i] - cx) * f, dy = pts[i + 1] - cy;
+    const X = dx * c + dy * s, Y = dy * c - dx * s;
+    if (X < a) a = X; if (X > b) b = X; if (Y < u) u = Y; if (Y > v) v = Y;
+  }
+  return { x0: a * k, x1: b * k, y0: u * k, y1: v * k };
+}
+
+function place(rand, methodPts, margin){
+  for (let tries = 0; tries < 60; tries++) {
+    const deg = rand() * 360, flip = rand() < 0.5, size = SIZE_MIN + rand() * (SIZE_MAX - SIZE_MIN);
+    const pl = { deg, rad: deg * Math.PI / 180, flip, size, k: size / IMG.longest };
+    const e = extent(methodPts, pl);
+    const lo = margin - e.x0, hi = PAPER.w - margin - e.x1, lo2 = margin - e.y0, hi2 = PAPER.h - margin - e.y1;
+    const rx = rand(), ry = rand();
+    if (hi < lo || hi2 < lo2) continue;
+    pl.x = lo + rx * (hi - lo); pl.y = lo2 + ry * (hi2 - lo2);
+    return pl;
+  }
+  return null;
+}
+
+function check(pl, margin){
+  const e = extent(IMG.truthPts, pl);
+  const L = margin - (pl.x + e.x0), R = (pl.x + e.x1) - (PAPER.w - margin);
+  const T = margin - (pl.y + e.y0), B = (pl.y + e.y1) - (PAPER.h - margin);
+  const over = Math.max(L, R, T, B, 0);
+  return { over: over > 1e-6 ? over : 0, sides: { L: L > 1e-6, R: R > 1e-6, T: T > 1e-6, B: B > 1e-6 } };
+}
+
+const rc = document.createElement('canvas');
+rc.width = Math.round((PAPER.w + 2 * RPAD) * RPX);
+rc.height = Math.round((PAPER.h + 2 * RPAD) * RPX);
+const rg = rc.getContext('2d', { willReadFrequently: true });
+
+function renderCheck(pl, margin, src){
+  const W = rc.width, H = rc.height;
+  rg.setTransform(1, 0, 0, 1, 0, 0);
+  rg.clearRect(0, 0, W, H);
+  rg.setTransform(RPX, 0, 0, RPX, RPAD * RPX, RPAD * RPX);
+  rg.translate(pl.x, pl.y);
+  rg.rotate(-pl.rad);
+  rg.scale((pl.flip ? -1 : 1) * pl.k, pl.k);
+  rg.drawImage(src, -IMG.cx, -IMG.cy);
+  rg.setTransform(1, 0, 0, 1, 0, 0);
+  const x0 = (RPAD + margin) * RPX, x1 = (RPAD + PAPER.w - margin) * RPX;
+  const y0 = (RPAD + margin) * RPX, y1 = (RPAD + PAPER.h - margin) * RPX;
+  const cx0 = Math.max(0, Math.ceil(x0)), cx1 = Math.min(W, Math.floor(x1));
+  const cy0 = Math.max(0, Math.ceil(y0)), cy1 = Math.min(H, Math.floor(y1));
+  const res = { over: 0, hitEdge: false };
+  const scan = (rx, ry, rw, rh) => {
+    if (rw <= 0 || rh <= 0) return;
+    const d = rg.getImageData(rx, ry, rw, rh).data;
+    for (let j = 0; j < rh; j++) {
+      for (let i = 0; i < rw; i++) {
+        if (d[(j * rw + i) * 4 + 3] < 128) continue;
+        const x = rx + i, y = ry + j;
+        const o = Math.max(x0 - x, x + 1 - x1, y0 - y, y + 1 - y1, 0) / RPX;
+        if (o > res.over) res.over = o;
+        if (x === 0 || y === 0 || x === W - 1 || y === H - 1) res.hitEdge = true;
+      }
+    }
+  };
+  if (cx1 <= cx0 || cy1 <= cy0) scan(0, 0, W, H);
+  else {
+    scan(0, 0, W, cy0);
+    scan(0, cy1, W, H - cy1);
+    scan(0, cy0, cx0, cy1 - cy0);
+    scan(cx1, cy0, W - cx1, cy1 - cy0);
+  }
+  return res;
+}
+
+function verdict(pl){
+  const t = pl.res.over > pl.tol;
+  const r = !!pl.render && pl.render.over > pl.tol + 1 / RPX;
+  return { t, r, missed: r && !t, stricter: t && !!pl.render && pl.render.over <= pl.tol };
+}
+
+$('runBtn').onclick = () => {
+  if (!IMG) { setStatus('Pick a sketch first.', true); return; }
+  const code = $('code').value.trim();
+  if (!code) { setStatus('The script is empty. Paste one or load an example.', true); return; }
+  let getPoints, pts;
+  try { getPoints = new Function(code + '\n;return typeof getPoints==="function"?getPoints:null;')(); }
+  catch (err) { setStatus('Script error: ' + err.message, true); return; }
+  if (!getPoints) { setStatus('No function getPoints(img) found in the script.', true); return; }
+  setStatus('Sampling points…');
+  setTimeout(() => {
+    try { pts = getPoints({ w: IMG.w, h: IMG.h, mask: IMG.mask, lum: IMG.lum, inkPts: IMG.inkPts }); }
+    catch (err) { setStatus('Error while sampling: ' + err.message, true); return; }
+    if (!Array.isArray(pts) || !pts.length) { setStatus('getPoints returned no points.', true); return; }
+    pts = pts.filter(p => Array.isArray(p) && isFinite(p[0]) && isFinite(p[1]));
+    if (!pts.length) { setStatus('getPoints returned no valid points.', true); return; }
+    const flat = Float64Array.from(pts.flat());
+    const margin = Math.max(0, parseFloat($('marginIn').value) || 0);
+    const th = parseInt($('thrIn').value, 10);
+    const thr = isFinite(th) ? Math.min(254, Math.max(1, th)) : 128;
+    const tv = parseFloat($('tolIn').value);
+    const tol = isFinite(tv) && tv >= 0 ? tv : 0;
+    const sv = parseInt($('seedIn').value, 10);
+    const seed = isFinite(sv) ? sv : SEED;
+    const name = $('nameIn').value.trim() || 'Unnamed method';
+    IMG.truthPts = truthHull(IMG.lum, IMG.w, IMG.h, thr);
+    if (!IMG.truthPts.length) { setStatus('No pixel is darker than the ink threshold. Raise the threshold.', true); return; }
+    setStatus(`${pts.length.toLocaleString()} points sampled, placing…`);
+    setTimeout(() => runAll(name, flat, { margin, thr, tol, seed, code, sketch: IMG.label }), 30);
+  }, 30);
+};
+
+function runAll(name, pts, cfg){
+  $('runBtn').disabled = true;
+  const src = maskCanvasFor(cfg.thr);
+  const r = rng(cfg.seed);
+  lastPlacements = [];
+  for (let i = 0; i < N_SHOW; i++) {
+    const pl = place(r, pts, cfg.margin);
+    if (pl) { pl.res = check(pl, cfg.margin); pl.tol = cfg.tol; }
+    lastPlacements.push(pl);
+  }
+  let idx = 0;
+  const step = () => {
+    const end = Math.min(N_SHOW, idx + 4);
+    for (; idx < end; idx++) { const pl = lastPlacements[idx]; if (pl) pl.render = renderCheck(pl, cfg.margin, src); }
+    setStatus(`Independent render check: ${idx} / ${N_SHOW} sheets…`);
+    if (idx < N_SHOW) setTimeout(step, 0);
+    else { renderGrid(name, cfg); runTable(name, pts, cfg); }
+  };
+  step();
+}
+
+function runTable(name, pts, cfg){
+  const row = { name, n: pts.length / 2, margin: cfg.margin, thr: cfg.thr, tol: cfg.tol, seed: cfg.seed ?? SEED, sketch: cfg.sketch || '', code: cfg.code || '', sel: true, rates: [], maxOver: 0 };  let ti = 0;
+  const nextN = () => {
+    if (ti >= N_TABLE.length) { rows.push(row); renderTable(); setStatus(`${name}: done.`); $('runBtn').disabled = false; return; }
+    const N = N_TABLE[ti], rr = rng(cfg.seed); let out = 0, done = 0, i = 0;
+    setStatus(`100 sheets drawn, computing table: n = ${N}…`);
+    const step = () => {
+      const end = Math.min(N, i + 200);
+      for (; i < end; i++) {
+        const pl = place(rr, pts, cfg.margin); if (!pl) continue;
+        done++; const res = check(pl, cfg.margin);
+        if (res.over > row.maxOver) row.maxOver = res.over;
+        if (res.over > cfg.tol) out++;
+      }
+      if (i < N) setTimeout(step, 0); else { row.rates.push({ N, out, done }); ti++; setTimeout(nextN, 0); }
+    };
+    step();
+  };
+  nextN();
+}
+
+function overText(label, over, limit, hitEdge){
+  if (over <= 0) return `${label}: within margin`;
+  const v = `${hitEdge ? '≥ ' : ''}${over.toFixed(2)} mm`;
+  return over > limit ? `${label}: over by ${v}` : `${label}: ${v}, within tolerance`;
+}
+function capLines(pl){
+  const a = `rot ${pl.deg.toFixed(0)}°   ${pl.flip ? 'mirrored' : 'not mirrored'}   long side ${pl.size.toFixed(0)} mm`;
+  const b = overText('truth', pl.res.over, pl.tol, false) + '   ' +
+    (pl.render ? overText('render', pl.render.over, pl.tol + 1 / RPX, pl.render.hitEdge) : 'render: not checked');
+  return [a, b];
+}
+
+function drawSheet(ctx, pl, W, margin, showInfo){
+  const s = W / PAPER.w, H = PAPER.h * s;
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+  const v = pl ? verdict(pl) : null;
+  const out = !!v && (v.t || v.r);
+  ctx.lineWidth = Math.max(1, s * 0.4);
+  ctx.setLineDash([s * 2, s * 1.5]); ctx.strokeStyle = '#b9b0a6';
+  ctx.strokeRect(margin * s, margin * s, (PAPER.w - 2 * margin) * s, (PAPER.h - 2 * margin) * s);
+  ctx.setLineDash([]);
+  if (pl) {
+    ctx.save();
+    ctx.translate(pl.x * s, pl.y * s);
+    ctx.rotate(-pl.rad);
+    ctx.scale((pl.flip ? -1 : 1) * pl.k * s, pl.k * s);
+    ctx.drawImage(inkCanvas, -IMG.cx, -IMG.cy);
+    ctx.restore();
+  }
+  ctx.strokeStyle = out ? '#c62828' : '#d8d2cb'; ctx.lineWidth = out ? Math.max(2, s * 1.2) : 1;
+  ctx.strokeRect(0.5, 0.5, W - 1, H - 1);
+  if (showInfo && pl) {
+    const fs = Math.round(W / 40);
+    const base = H - Math.max(margin * s / 2.6, fs * 0.5);
+    const lines = capLines(pl);
+    ctx.fillStyle = out ? '#c62828' : '#555';
+    ctx.font = `${fs}px ${getComputedStyle(document.body).fontFamily}`;
+    ctx.fillText(lines[0], margin * s, base - fs * 1.3);
+    ctx.fillText(lines[1], margin * s, base);
+  }
+}
+
+function stat(label, value, color){
+  return `<div class="stat"><span class="small">${label}</span><b${color ? ` style="color:${color}"` : ''}>${value}</b></div>`;
+}
+
+function renderGrid(name, cfg){
+  const g = $('grid'); g.innerHTML = '';
+  let out = 0, maxO = 0, placed = 0, rOut = 0, rMax = 0, rEdge = false, missed = 0, stricter = 0;
+  lastPlacements.forEach((pl, i) => {
+    const cell = document.createElement('div'); cell.className = 'cell';
+    const c = document.createElement('canvas'); const W = 210; c.width = W; c.height = Math.round(W * PAPER.h / PAPER.w);
+    drawSheet(c.getContext('2d'), pl, W, cfg.margin, false);
+    const cap = document.createElement('div'); cap.className = 'cap';
+    if (pl) {
+      placed++;
+      const v = verdict(pl);
+      if (v.t) out++;
+      if (pl.res.over > maxO) maxO = pl.res.over;
+      if (v.r) rOut++;
+      if (pl.render.over > rMax) rMax = pl.render.over;
+      if (pl.render.hitEdge) rEdge = true;
+      if (v.missed) missed++;
+      if (v.stricter) stricter++;
+      if (v.t || v.r) cell.classList.add('out');
+      if (v.missed) cell.classList.add('mis');
+      cap.innerHTML = `#${i + 1}  rot ${pl.deg.toFixed(0)}° ${pl.flip ? 'mirrored' : ''}<br>long side ${pl.size.toFixed(0)} mm` +
+        (v.t ? `<br>over by ${pl.res.over.toFixed(2)} mm` : '') +
+        (v.r ? `<br>render ${pl.render.hitEdge ? '≥ ' : ''}${pl.render.over.toFixed(2)} mm` : '');
+    } else cap.textContent = `#${i + 1}  did not fit`;
+    cell.append(c, cap);
+    cell.onclick = () => openOne(i, cfg.margin);
+    g.appendChild(cell);
+  });
+  $('stats').innerHTML =
+    stat('Method', esc(name)) +
+    stat('Out of bounds (truth)', `${out} / ${placed}`, out ? 'var(--out)' : 'var(--ok)') +
+    stat('Max overshoot (truth)', `${maxO.toFixed(2)} mm`, maxO > cfg.tol ? 'var(--out)' : '') +
+    stat('Out of bounds (render)', `${rOut} / ${placed}`, rOut ? 'var(--out)' : 'var(--ok)') +
+    stat('Max overshoot (render)', `${rEdge ? '≥ ' : ''}${rMax.toFixed(2)} mm`, rMax > cfg.tol + 1 / RPX ? 'var(--out)' : '') +
+    stat('Missed by truth', missed, missed ? 'var(--out)' : 'var(--ok)') +
+    stat('Stricter than render', stricter) +
+    stat('Margin / ink / tolerance', `${cfg.margin} mm / &lt;${cfg.thr} / ${cfg.tol} mm`);
+  $('gridBtns').hidden = false;
+  window._lastMeta = { name, margin: cfg.margin, thr: cfg.thr, tol: cfg.tol, out, placed, rOut, missed };
+}
+
+function renderTable(){
+  $('tbl').innerHTML = rows.map((r, idx) => `<tr><td><input type="checkbox" data-row="${idx}"${r.sel ? ' checked' : ''}></td><td>${esc(r.name)}</td><td>${r.n.toLocaleString()}</td><td>${r.margin} mm</td><td>&lt; ${r.thr}</td><td>${r.tol} mm</td>` +
+    r.rates.map(x => { const p = x.done ? x.out / x.done * 100 : 0; return `<td class="${x.out ? 'bad' : 'good'}">${p.toFixed(2)}%<span class="small"> (${x.out})</span></td>`; }).join('') +
+    `<td class="${r.maxOver > r.tol ? 'bad' : 'good'}">${r.maxOver.toFixed(2)} mm</td></tr>`).join('');
+  $('tbl').querySelectorAll('input[data-row]').forEach(cb => cb.onchange = () => { rows[+cb.dataset.row].sel = cb.checked; syncSel(); });
+  syncSel();
+}
+
+function syncSel(){
+  const n = rows.filter(r => r.sel).length;
+  $('selAll').checked = rows.length > 0 && n === rows.length;
+  $('selAll').indeterminate = n > 0 && n < rows.length;
+  $('exportInfo').textContent = rows.length ? `${n} of ${rows.length} rows selected` : '';
+}
+
+$('selAll').onchange = e => { rows.forEach(r => r.sel = e.target.checked); renderTable(); };
+
+function crc32(bytes){
+  let crc = 0xFFFFFFFF;
+  for (let i = 0; i < bytes.length; i++) {
+    let c = (crc ^ bytes[i]) & 0xFF;
+    for (let k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0xEDB88320 : c >>> 1;
+    crc = (crc >>> 8) ^ c;
+  }
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+
+function zipStore(files){
+  const enc = new TextEncoder(), parts = [], central = [];
+  let offset = 0;
+  for (const f of files) {
+    const name = enc.encode(f.name), data = enc.encode(f.data), crc = crc32(data);
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+    lh.setUint16(10, 0, true); lh.setUint16(12, 0x21, true);
+    lh.setUint32(14, crc, true); lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true);
+    lh.setUint16(26, name.length, true); lh.setUint16(28, 0, true);
+    parts.push(lh, name, data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true);
+    ch.setUint16(10, 0, true); ch.setUint16(12, 0, true); ch.setUint16(14, 0x21, true);
+    ch.setUint32(16, crc, true); ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true);
+    ch.setUint16(28, name.length, true); ch.setUint16(30, 0, true); ch.setUint16(32, 0, true);
+    ch.setUint16(34, 0, true); ch.setUint16(36, 0, true); ch.setUint32(38, 0, true); ch.setUint32(42, offset, true);
+    central.push(ch, name);
+    offset += 30 + name.length + data.length;
+  }
+  const cdSize = central.reduce((s, x) => s + x.byteLength, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(4, 0, true); end.setUint16(6, 0, true);
+  end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+  end.setUint32(12, cdSize, true); end.setUint32(16, offset, true); end.setUint16(20, 0, true);
+  return new Blob([...parts, ...central, end], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+
+function xmlEsc(s){
+  return String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
+}
+
+function colName(i){
+  let s = ''; i++;
+  while (i > 0) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); }
+  return s;
+}
+
+function buildXlsx(table){
+  const sheetRows = table.map((row, r) => `<row r="${r + 1}">` + row.map((v, c) => {
+    const ref = colName(c) + (r + 1);
+    if (typeof v === 'number' && isFinite(v)) return `<c r="${ref}"><v>${v}</v></c>`;
+    return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(v ?? '')}</t></is></c>`;
+  }).join('') + '</row>').join('');
+  const head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  return zipStore([
+    { name: '[Content_Types].xml', data: head + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>' },
+    { name: '_rels/.rels', data: head + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
+    { name: 'xl/workbook.xml', data: head + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Results" sheetId="1" r:id="rId1"/></sheets></workbook>' },
+    { name: 'xl/_rels/workbook.xml.rels', data: head + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>' },
+    { name: 'xl/worksheets/sheet1.xml', data: head + `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${sheetRows}</sheetData></worksheet>` }
+  ]);
+}
+
+$('exportBtn').onclick = () => {
+  const sel = rows.filter(r => r.sel);
+  if (!sel.length) { $('exportInfo').textContent = 'Select at least one row to export.'; return; }
+  const header = ['Method', 'Sketch', 'Points', 'Margin (mm)', 'Ink threshold (luminance <)', 'Tolerance (mm)', 'Seed'];
+  N_TABLE.forEach(N => header.push(`Rate n=${N} (%)`, `Out n=${N}`, `Placed n=${N}`));
+  header.push('Max overshoot (mm)');
+  const body = sel.map(r => {
+    const line = [r.name, r.sketch, r.n, r.margin, r.thr, r.tol, r.seed];
+    N_TABLE.forEach(N => {
+      const x = r.rates.find(q => q.N === N);
+      line.push(x && x.done ? +(x.out / x.done * 100).toFixed(4) : '', x ? x.out : '', x ? x.done : '');
+    });
+    line.push(+r.maxOver.toFixed(4));
+    return line;
+  });
+  const blob = buildXlsx([header, ...body]);
+  const d = new Date(), pad = n => String(n).padStart(2, '0');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `checker_results_${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.xlsx`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+
+let ovName = 'sheet.png';
+function openOne(i, margin){
+  const pl = lastPlacements[i]; const c = $('ovCanvas'); const W = 1050;
+  c.width = W; c.height = Math.round(W * PAPER.h / PAPER.w);
+  drawSheet(c.getContext('2d'), pl, W, margin, true);
+  $('ovTitle').textContent = `#${i + 1}   ` + (pl ? capLines(pl).join('   ') : 'did not fit');
+  ovName = `checker_${_lastMeta.name}_${i + 1}.png`;
+  $('ov').classList.add('on');
+}
+function gridCanvas(){
+  const cols = 10, W = 210, H = Math.round(W * PAPER.h / PAPER.w), gap = 16, capH = 34, head = 60;
+  const c = document.createElement('canvas');
+  c.width = cols * (W + gap) + gap; c.height = head + Math.ceil(N_SHOW / cols) * (H + capH + gap) + gap;
+  const g = c.getContext('2d'); g.fillStyle = '#f6f4f1'; g.fillRect(0, 0, c.width, c.height);
+  const ff = getComputedStyle(document.body).fontFamily;
+  const m = _lastMeta;
+  g.fillStyle = '#26211d'; g.font = `22px ${ff}`;
+  g.fillText(`${m.name}   margin ${m.margin} mm   ink < ${m.thr}   tolerance ${m.tol} mm   out of bounds: truth ${m.out} / ${m.placed}, render ${m.rOut} / ${m.placed}   missed by truth ${m.missed}`, gap, 38);
+  lastPlacements.forEach((pl, i) => {
+    const x = gap + (i % cols) * (W + gap), y = head + Math.floor(i / cols) * (H + capH + gap);
+    const sc = document.createElement('canvas'); sc.width = W; sc.height = H;
+    drawSheet(sc.getContext('2d'), pl, W, m.margin, false);
+    g.drawImage(sc, x, y);
+    const v = pl ? verdict(pl) : null;
+    g.font = `12px ${ff}`; g.fillStyle = v && (v.t || v.r) ? '#c62828' : '#7a716a';
+    g.fillText(pl ? `#${i + 1} rot ${pl.deg.toFixed(0)}° ${pl.flip ? 'mir' : ''} ${pl.size.toFixed(0)} mm` : `#${i + 1} did not fit`, x, y + H + 14);
+    if (v && (v.t || v.r)) g.fillText(`truth ${pl.res.over.toFixed(2)} / render ${pl.render.over.toFixed(2)} mm`, x, y + H + 29);
+  });
+  return c;
+}
+$('fullBtn').onclick = () => {
+  const src = gridCanvas(), c = $('ovCanvas'); c.width = src.width; c.height = src.height;
+  c.getContext('2d').drawImage(src, 0, 0);
+  $('ovTitle').textContent = `${_lastMeta.name}   100 sheets`; ovName = `checker_${_lastMeta.name}_100.png`;
+  $('ov').classList.add('on');
+};
+$('saveGridBtn').onclick = () => download(gridCanvas(), `checker_${_lastMeta.name}_100.png`);
+$('ovSave').onclick = () => download($('ovCanvas'), ovName);
+$('ovClose').onclick = () => $('ov').classList.remove('on');
+$('ov').addEventListener('click', e => { if (e.target.id === 'ov') $('ov').classList.remove('on'); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('ov').classList.remove('on'); });
+function download(c, name){ const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = name; a.click(); }
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c])); }
+
+if (LIB.length) pickSketch(randomIndex()); else setStatus('The sketch library is missing: sketches/library-data.js was not found.', true);
+</script>
+</body>
+</html>

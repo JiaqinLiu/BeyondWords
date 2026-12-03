@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Test Bench</title>
+<style>
+:root{--bg:#f4f2ee;--panel:#fff;--ink:#2c2926;--soft:#716962;--border:#dcd5cd;--accent:#723f37;--pale:#ede4dc;--good:#276b50;--bad:#a92929}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif}
+main{max-width:1280px;margin:auto;padding:25px 22px 72px}h1{font-family:Georgia,serif;font-weight:500;font-size:33px;margin:0 0 4px}h2{font-size:16px;font-weight:600;margin:0 0 10px}.desc{color:var(--soft);margin:0 0 20px}.panel{border:1px solid var(--border);background:var(--panel);border-radius:11px;padding:18px;margin:0 0 15px}
+.controls{display:flex;flex-wrap:wrap;gap:13px;align-items:end}.field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--soft)}input[type=number],select{border:1px solid var(--border);background:#fff;padding:9px;border-radius:6px;color:var(--ink);min-width:93px;font:inherit}select{min-width:155px}input[type=number]{width:104px}button,.fileBtn{font:inherit;border-radius:6px;padding:9px 13px;cursor:pointer;border:1px solid var(--accent);color:white;background:var(--accent)}button.secondary,.fileBtn.secondary{background:#fff;color:var(--accent)}button:disabled{opacity:.45;cursor:not-allowed}.fileBtn input{display:none}
+.note{font-size:12px;color:var(--soft)}.status{font-size:13px;min-height:22px;color:var(--good);margin-top:12px}.status.bad{color:var(--bad)}.thumb{max-height:72px;max-width:130px;object-fit:contain;background:#f9f8f5;border:1px solid var(--border);vertical-align:middle;margin-right:12px}.tag{display:inline-block;background:var(--pale);color:var(--accent);padding:2px 7px;border-radius:4px;font-size:11px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.tile{min-width:0;border:1px solid var(--border);background:white;border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:8px}.tile .meta{font-size:12px;color:var(--soft);line-height:1.55}.tile b{color:var(--ink)}.paperOuter{background:#e9e6e1;border-radius:5px;padding:12px;display:flex;justify-content:center;align-items:center;min-height:270px}.paperOuter canvas{display:block;background:white;box-shadow:0 2px 8px #0002;max-width:100%;max-height:330px;width:auto;height:auto}.tile button{align-self:flex-start;padding:5px 11px;font-size:12px}.resultHeader{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.samples{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0 18px}.mini{border:1px solid var(--border);border-radius:6px;padding:7px;background:white;text-align:center}.mini canvas{width:100%;height:auto;display:block;max-height:210px;object-fit:contain}.mini .note{margin-top:4px}pre{background:#f8f6f3;border:1px solid var(--border);padding:13px;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:7px;font:12px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.metric{border:1px solid var(--border);background:#fbfaf8;border-radius:6px;padding:10px}.metric strong{display:block;font-size:20px}.metric span{font-size:12px;color:var(--soft)}details summary{cursor:pointer;color:var(--accent)}
+@media(max-width:970px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.samples{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:560px){main{padding:18px 12px}.grid{grid-template-columns:1fr}.samples{grid-template-columns:repeat(2,minmax(0,1fr))}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.paperOuter canvas,.mini canvas{cursor:zoom-in}
+.paperOuter canvas:focus-visible,.mini canvas:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.lightbox{position:fixed;inset:0;z-index:1000;background:rgba(20,18,17,.94);display:none;flex-direction:column;align-items:center;padding:14px;gap:10px}
+.lightbox.open{display:flex}
+.lightboxToolbar{width:100%;max-width:1500px;display:flex;justify-content:space-between;align-items:center;gap:12px;color:#fff;flex-wrap:wrap}
+.lightboxToolbar .lightboxActions{display:flex;gap:8px}
+.lightboxToolbar button{background:transparent;border-color:#ddd;color:white}
+.lightboxViewport{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;overflow:auto}
+.lightboxViewport canvas{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;background:white;box-shadow:0 2px 24px #0007}
+@media(max-width:560px){.lightbox{padding:8px}.lightboxToolbar{font-size:12px}.lightboxToolbar button{padding:7px 9px}}
+.sampleGroup{padding:15px 0 8px}.sampleGroup+.sampleGroup{border-top:1px solid var(--border)}.sampleToolbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}.sampleActions{display:flex;flex-wrap:wrap;gap:8px}.sampleSeed{font-size:12px;color:var(--soft);margin:0 0 10px}.sampleGroup button{font-size:12px;padding:7px 10px}.mini .sampleSeedLine{font-size:11px;color:var(--accent);font-weight:600;margin-top:3px}.downloadStatus{min-height:19px;font-size:12px;color:var(--soft)}
+
+.inspectionBar{display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin:12px 0}
+.inspectionBar button{font-size:12px}
+.inspectionRecord{background:#f8f6f3;border:1px solid var(--border);padding:11px 13px;border-radius:7px;margin:11px 0;color:var(--soft);font-size:12px;line-height:1.7}
+.inspectionTables{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:15px 0}
+.inspectionTable{min-width:0;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.inspectionTable h3{margin:0;padding:10px 12px;background:#f8f6f3;font-size:13px}
+.inspectionTable table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:12px}
+.inspectionTable th,.inspectionTable td{padding:5px 9px;border-top:1px solid var(--border);text-align:right}
+.inspectionTable th:first-child,.inspectionTable td:first-child{text-align:left}
+.inspectionTable th{font-weight:600;color:var(--soft)}
+.inspectionTrack{height:5px;background:#ece7e0;border-radius:5px;overflow:hidden;min-width:70px}
+.inspectionTrack span{height:100%;display:block;background:var(--accent)}
+@media(max-width:780px){.inspectionTables{grid-template-columns:1fr}}
+</style></head>
+<body><main>
+<header><h1>Test Bench</h1><p class="desc">One sketch · Automatic alpha/luminance ink detection · Convex hull boundary · Weighted rejection sampling · Reproducible layouts. Runs offline.</p></header>
+<section class="panel"><h2>01 / Sketch & Paper</h2><div class="controls">
+<label class="field">Sketch<select id="sketchSel"></select></label><button class="secondary" id="randomBtn" type="button">Random sketch</button>
+<label class="field">Image scale (px/mm)<input id="ppm" type="number" min="0.1" max="1000" step="0.1" value="4"></label>
+<label class="field">Paper<select id="paper"><option value="297,210">A4 landscape · 297 × 210</option><option value="210,210">Square · 210 × 210</option><option value="148,105">A6 landscape · 148 × 105</option><option value="210,297">A4 portrait · 210 × 297</option><option value="105,148">A6 portrait · 105 × 148</option></select></label>
+<label class="field">Print margin (mm)<input id="margin" type="number" value="10" min="0" step="0.5"></label><label class="field">Seed (integer)<input id="seed" type="number" value="20261104" step="1" style="width:145px"></label>
+<button id="generate" disabled>Generate 4 with current seed</button><button id="reroll" class="secondary" disabled>New seed & regenerate</button>
+</div><div class="status" id="status">Loading sketch…</div><div style="margin-top:9px"><img id="thumb" class="thumb" alt="Sketch" hidden><span class="note" id="imageMeta">Sketches come from the library in sketches/. Transparent PNG: alpha identifies ink; opaque images: luminance &lt; 128.</span></div></section>
+
+<section class="panel"><div class="resultHeader"><h2>02 / Four Variations of One Sketch</h2><label class="note"><input type="checkbox" id="showHull"> Show convex hull & vertices (preview only)</label></div><div class="grid" id="grid"></div><p class="note">Each sheet is sampled independently with integer clockwise rotation, optional horizontal mirroring, and uniform feasible scaling. Corner placements receive a lower acceptance probability. Click any sheet to enlarge; use Save PNG to export at 300 dpi.</p></section>
+
+<section class="panel">
+ <div class="resultHeader"><h2>03 / Acceptance Test & Inspection Analytics</h2><button id="runTests" class="secondary" disabled>Run 10,000 tests & record inspection</button></div>
+ <p class="note">The analysis shows accepted placement distributions for every 30° rotation interval, flipped vs. not flipped, relative scale vs. the allowed maximum, and resulting ink longest-edge size in millimetres. Each completed run is recorded in a local inspection registry.</p>
+ <div class="inspectionRecord" id="sketchRegistry">Loading sketch identity…</div>
+ <div class="inspectionBar">
+  <button id="exportResults" class="secondary" disabled>Export inspection results (.xlsx)</button>
+  <button id="backupRegistry" class="secondary" disabled>Backup ID registry (.json)</button>
+  <label class="fileBtn secondary">Restore ID registry (.json)<input id="restoreRegistry" type="file" accept=".json,application/json"></label>
+  <span class="note" id="registryStatus" aria-live="polite"></span>
+ </div>
+ <div id="metrics" class="metrics"></div>
+ <div class="inspectionTables" id="inspectionTables"></div>
+ <pre id="testResults">Not tested yet.</pre>
+</section>
+
+<section class="panel">
+  <div class="resultHeader"><h2>04 / Visual Samples (16 A4 + 16 Square)</h2><button id="samplesBtn" class="secondary" disabled>Regenerate both with current seed</button></div>
+  <div id="samplesInfo" class="note"></div>
+
+  <div class="sampleGroup">
+    <div class="sampleToolbar"><h2>A4 Landscape · 297 × 210 mm · 16 samples</h2><div class="sampleActions"><button id="rerollA4" class="secondary" disabled>New random seed &amp; regenerate A4</button><button id="overviewA4" disabled>Download 16 A4 overview (PNG)</button><button id="downloadA4" disabled>Download 16 A4 files (ZIP)</button></div></div>
+    <p id="a4Seed" class="sampleSeed">Seed: —</p>
+    <div id="a4samples" class="samples"></div><div class="downloadStatus" id="a4DownloadStatus" aria-live="polite"></div>
+  </div>
+
+  <div class="sampleGroup">
+    <div class="sampleToolbar"><h2>Square · 210 × 210 mm · 16 samples</h2><div class="sampleActions"><button id="rerollSquare" class="secondary" disabled>New random seed &amp; regenerate Square</button><button id="overviewSquare" disabled>Download 16 Square overview (PNG)</button><button id="downloadSquare" disabled>Download 16 Square files (ZIP)</button></div></div>
+    <p id="squareSeed" class="sampleSeed">Seed: —</p>
+    <div id="squaresamples" class="samples"></div><div class="downloadStatus" id="squareDownloadStatus" aria-live="polite"></div>
+  </div>
+  <p class="note">Each size has its own seed. Click a preview to enlarge it. Download a 4 × 4 overview PNG or a ZIP containing 16 individual PNGs and parameters.csv. All exports identify the seed.</p>
+</section>
+
+<details class="panel"><summary>05 / v2 Rules</summary><p class="note">Flip (50%) → Rotate (main-axis 1 / diagonal 0.66 / sideways 0.33) → Compute rotated ink bounds → s_min = max(0.2 × s_max, 18/L0) → Position (corner acceptance 0.64) → Global boundary check. Only the rejected step is resampled (up to 1,000 times). A failed global check restarts the entire sequence (up to 100 times) and logs a warning. If the 18 mm minimum cannot fit, use s_max with a warning and fail the minimum-size test.</p></details>
+</main>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Full-screen sketch preview" aria-hidden="true">
+  <div class="lightboxToolbar"><span id="lightboxTitle">Full-screen preview</span><div class="lightboxActions"><button id="lightboxSave" type="button">Save PNG · 300 dpi</button><button id="lightboxClose" type="button">Close ×</button></div></div>
+  <div class="lightboxViewport" id="lightboxViewport"><canvas id="lightboxCanvas"></canvas></div>
+</div>
+
+<script src="sketches/library-data.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), EPS=1e-8;
+let SKETCH=null, latest=[], latestConfig=null, currentObjectUrl=null;
+const sampleGroups={a4:{W:297,H:210,id:'a4samples',seedId:'a4Seed',statusId:'a4DownloadStatus',downloadId:'downloadA4',overviewId:'overviewA4',rerollId:'rerollA4',label:'A4'},square:{W:210,H:210,id:'squaresamples',seedId:'squareSeed',statusId:'squareDownloadStatus',downloadId:'downloadSquare',overviewId:'overviewSquare',rerollId:'rerollSquare',label:'Square'}};
+const sampleState={a4:null,square:null};
+let registry={version:1,sketches:[],runs:[]},registryPersistent=false,currentSketchIdentity=null;
+
+
+function setStatus(t,error=false){$('status').textContent=t;$('status').className='status'+(error?' bad':'')}
+
+function numberValue(id){return Number($(id).value)}
+
+function getConfig(){const [W,H]=$('paper').value.split(',').map(Number),ppm=numberValue('ppm'),margin=numberValue('margin');const seed=Number($('seed').value);
+ if(!SKETCH)throw Error('Load a sketch first.');if(!Number.isFinite(ppm)||ppm<=0)throw Error('px/mm must be greater than zero.');if(!Number.isFinite(margin)||margin<0||2*margin>=Math.min(W,H))throw Error('Margin must be nonnegative and less than half the shorter paper edge.');if(!Number.isSafeInteger(seed))throw Error('Seed must be a safe integer.');return{W,H,ppm:ppm*SKETCH.factor,margin,seed,inputPpm:ppm};}
+
+function rng(seed){let a=seed>>>0;return ()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^(a>>>15),1|a);t^=t+Math.imul(t^(t>>>7),61|t);return ((t^(t>>>14))>>>0)/4294967296;};}
+
+function near(a,b){return Math.abs(a-b)<=EPS}
+
+function safeName(s){return String(s).replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,50)}
+async function readImage(url,label,isSample){
+ const im=new Image();await new Promise((ok,fail)=>{im.onload=ok;im.onerror=()=>fail(Error('Could not read the image.'));im.src=url;});
+ const maxSide=1600,rawFactor=Math.min(1,maxSide/Math.max(im.naturalWidth,im.naturalHeight)),w=Math.max(1,Math.round(im.naturalWidth*rawFactor)),h=Math.max(1,Math.round(im.naturalHeight*rawFactor));
+ const factor=w/im.naturalWidth;
+ const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+ const g=cv.getContext('2d',{willReadFrequently:true});g.clearRect(0,0,w,h);g.drawImage(im,0,0,w,h);
+ const d=g.getImageData(0,0,w,h),pix=d.data,mask=new Uint8Array(w*h);
+ let opaque=0;for(let i=3;i<pix.length;i+=4)if(pix[i]===255)opaque++;
+ const luminanceMode=isSample||opaque/(w*h)>=.995;
+ let count=0,x0=w,y0=h,x1=-1,y1=-1;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const k=y*w+x,j=4*k;
+  const lum=Math.round(.299*pix[j]+.587*pix[j+1]+.114*pix[j+2]);
+  const ink=luminanceMode?lum<128:pix[j+3]>0;
+  if(luminanceMode)pix[j+3]=ink?255:0;
+  if(ink){mask[k]=1;count++;x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x+1);y1=Math.max(y1,y+1);}
+ }
+ if(!count)throw Error('No ink pixels were detected. Use dark strokes on a white or transparent background.');
+ if(luminanceMode)g.putImageData(d,0,0);
+ const hull=hullFromMask(mask,w,h),refX=(x0+x1)/2,refY=(y0+y1)/2;
+ SKETCH={name:label,canvas:cv,w,h,refX,refY,hull,ink:count,origLongPx:Math.max(x1-x0,y1-y0),factor,isSample,luminanceMode};
+ registerSketch(SKETCH);
+ $('thumb').src=cv.toDataURL('image/png');$('thumb').hidden=false;
+ const modeLabel=luminanceMode?'opaque/background image → luminance < 128 (white made transparent)':'transparent PNG → alpha > 0';
+ $('imageMeta').textContent=`${label} · ${w} × ${h} px · ${count.toLocaleString()} ink pixels · ${hull.length} convex hull vertices · ${modeLabel} · resize factor ${factor.toFixed(5)}`;
+ ['generate','reroll','runTests','samplesBtn','rerollA4','rerollSquare'].forEach(id=>$(id).disabled=false);
+ setStatus(`Sketch loaded · ${modeLabel}${factor<1?' · effective px/mm adjusted for image resizing':''}.`);
+ generateFour();samples();
+}
+
+function hullFromMask(mask,w,h){const pts=[];for(let y=0;y<h;y++){let l=-1,r=-1;for(let x=0;x<w;x++)if(mask[y*w+x]){if(l<0)l=x;r=x;}if(l>=0)pts.push([l,y],[l,y+1],[r+1,y],[r+1,y+1]);}
+ pts.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);const lo=[],hi=[];for(const p of pts){while(lo.length>=2&&cr(lo.at(-2),lo.at(-1),p)<=0)lo.pop();lo.push(p);}for(let i=pts.length-1;i>=0;i--){const p=pts[i];while(hi.length>=2&&cr(hi.at(-2),hi.at(-1),p)<=0)hi.pop();hi.push(p);}lo.pop();hi.pop();return lo.concat(hi);}
+
+function angleTier(theta){if(theta<30||(theta>=150&&theta<210)||theta>=330)return'main';if((theta>=30&&theta<60)||(theta>=120&&theta<150)||(theta>=210&&theta<240)||(theta>=300&&theta<330))return'diagonal';return'side';}
+const angleP={main:1,diagonal:.66,side:.33};
+
+function pickAngle(random){for(let i=1;i<=1000;i++){const theta=Math.floor(random()*360),tier=angleTier(theta);if(random()<angleP[tier])return{theta,tier,rejects:i-1};}throw Error('Rotation exceeded 1,000 sampling attempts.');}
+
+function pickPosition(random,cfg,w,h){const minX=cfg.margin+w/2,maxX=cfg.W-cfg.margin-w/2,minY=cfg.margin+h/2,maxY=cfg.H-cfg.margin-h/2;
+ if(minX>maxX+EPS||minY>maxY+EPS)throw Error('Scaled ink bounds do not fit on the paper.');
+ for(let i=1;i<=1000;i++){const cx=minX+random()*Math.max(0,maxX-minX),cy=minY+random()*Math.max(0,maxY-minY),isX=cx>=.25*cfg.W&&cx<=.75*cfg.W,isY=cy>=.25*cfg.H&&cy<=.75*cfg.H,zone=isX&&isY?'center':isX||isY?'edge':'corner',prob=zone==='corner'?.64:1;
+  if(random()<prob)return{cx,cy,zone,rejects:i-1};}
+ throw Error('Position exceeded 1,000 sampling attempts.');}
+
+function rawGeometry(sk,flip,theta,ppm){const rad=theta*Math.PI/180,c=Math.cos(rad),sn=Math.sin(rad),f=flip?-1:1;let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+ for(const [x,y]of sk.hull){const xx=(x-sk.refX)/ppm*f,yy=(y-sk.refY)/ppm,rx=xx*c-yy*sn,ry=xx*sn+yy*c;minX=Math.min(minX,rx);maxX=Math.max(maxX,rx);minY=Math.min(minY,ry);maxY=Math.max(maxY,ry);}
+ return{minX,maxX,minY,maxY,bw:maxX-minX,bh:maxY-minY,mx:(minX+maxX)/2,my:(minY+maxY)/2};}
+
+function validate(pl,cfg,sk){const gg=rawGeometry(sk,pl.flip,pl.theta,cfg.ppm),x0=pl.cx+(gg.minX-gg.mx)*pl.s,x1=pl.cx+(gg.maxX-gg.mx)*pl.s,y0=pl.cy+(gg.minY-gg.my)*pl.s,y1=pl.cy+(gg.maxY-gg.my)*pl.s;
+ return{x0,x1,y0,y1,ok:x0>=cfg.margin-EPS&&x1<=cfg.W-cfg.margin+EPS&&y0>=cfg.margin-EPS&&y1<=cfg.H-cfg.margin+EPS};}
+
+function place(sk,cfg,random){let globalFaults=0;const warnings=[];for(let attempt=0;attempt<100;attempt++){
+ const flip=random()<.5,angle=pickAngle(random),geo=rawGeometry(sk,flip,angle.theta,cfg.ppm),maxS=Math.min((cfg.W-2*cfg.margin)/geo.bw,(cfg.H-2*cfg.margin)/geo.bh),L0=sk.origLongPx/cfg.ppm;
+ if(!(maxS>0)||!Number.isFinite(maxS)||!(L0>0))throw Error('Invalid image size or safe area.');
+ const minS=Math.max(.2*maxS,18/L0),clamped=minS>maxS;
+ const s=clamped?maxS:minS+random()*(maxS-minS);
+ if(clamped)warnings.push('Cannot satisfy both the 18 mm minimum and the margin; falling back to s_max.');
+ const pos=pickPosition(random,cfg,geo.bw*s,geo.bh*s),pl={flip,theta:angle.theta,tier:angle.tier,s,cx:pos.cx,cy:pos.cy,zone:pos.zone,angleRejects:angle.rejects,positionRejects:pos.rejects,globalRestarts:globalFaults,warnings:[...warnings],geo,clamped,L0};
+ const checked=validate(pl,cfg,sk);if(checked.ok){pl.bounds=checked;pl.longest=pl.L0*s;pl.rotatedLongest=Math.max(geo.bw,geo.bh)*s;return pl;}
+ globalFaults++;console.error('[v2] GLOBAL BOUNDARY CHECK FAILED',attempt,pl,checked);warnings.push('Global boundary check failed; restarted the full sampling sequence.');
+ }throw Error('Global boundary validation failed 100 times; generation stopped.');}
+
+function drawPage(canvas,sk,cfg,pl,ppi=3,showHull=false){canvas.width=Math.round(cfg.W*ppi);canvas.height=Math.round(cfg.H*ppi);const g=canvas.getContext('2d');g.setTransform(ppi,0,0,ppi,0,0);
+ g.fillStyle='#fff';g.fillRect(0,0,cfg.W,cfg.H);g.save();const geo=pl.geo;g.translate(pl.cx-geo.mx*pl.s,pl.cy-geo.my*pl.s);g.rotate(pl.theta*Math.PI/180);g.scale((pl.flip?-1:1)*pl.s,pl.s);g.drawImage(sk.canvas,-sk.refX/cfg.ppm,-sk.refY/cfg.ppm,sk.w/cfg.ppm,sk.h/cfg.ppm);g.restore();
+ if(showHull){g.save();g.strokeStyle='#126da2';g.fillStyle='#126da2';g.lineWidth=.4;g.beginPath();for(let i=0;i<sk.hull.length;i++){const[x,y]=sk.hull[i],p=transformHullPoint(x,y,sk,cfg,pl);if(!i)g.moveTo(p[0],p[1]);else g.lineTo(p[0],p[1]);}g.closePath();g.stroke();for(const[x,y]of sk.hull){const p=transformHullPoint(x,y,sk,cfg,pl);g.beginPath();g.arc(p[0],p[1],.6,0,Math.PI*2);g.fill();}g.restore();}
+ g.strokeStyle='#bd9e85';g.lineWidth=.3;g.setLineDash([2,1.5]);g.strokeRect(cfg.margin,cfg.margin,cfg.W-2*cfg.margin,cfg.H-2*cfg.margin);g.setLineDash([]);
+}
+
+function transformHullPoint(x,y,sk,cfg,pl){const rad=pl.theta*Math.PI/180,c=Math.cos(rad),sn=Math.sin(rad),dx=(x-sk.refX)/cfg.ppm*(pl.flip?-1:1),dy=(y-sk.refY)/cfg.ppm;return[pl.cx+(dx*c-dy*sn-pl.geo.mx)*pl.s,pl.cy+(dx*sn+dy*c-pl.geo.my)*pl.s];}
+
+function canvasDownload(cv,name){cv.toBlob(blob=>{if(!blob)return;const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);},'image/png');}
+
+function downloadPage(sk,cfg,pl,name,includeSeed=false){const cv=includeSeed?pngWithSeed(sk,cfg,pl):document.createElement('canvas');if(!includeSeed)drawPage(cv,sk,cfg,pl,300/25.4,false);canvasDownload(cv,name);}
+
+function previewCard(pl,cfg,index){const tile=document.createElement('div');tile.className='tile';const title=document.createElement('div');title.innerHTML=`<b>Variation ${index+1}</b> <span class="tag">${pl.tier} · ${pl.zone}</span>`;const cv=document.createElement('canvas');const holder=document.createElement('div');holder.className='paperOuter';holder.appendChild(cv);
+ const m=document.createElement('div');m.className='meta';m.innerHTML=`θ ${pl.theta}° · ${pl.flip?'mirrored':'not mirrored'} · scale ${pl.s.toFixed(3)}×<br>center (${pl.cx.toFixed(1)}, ${pl.cy.toFixed(1)}) mm<br>original long edge ${pl.longest.toFixed(1)} mm<br>retries: rotation ${pl.angleRejects} / position ${pl.positionRejects} / global ${pl.globalRestarts}${pl.warnings.length?'<br><span style="color:#a92929">'+pl.warnings.join('; ')+'</span>':''}`;
+ const b=document.createElement('button');b.className='secondary';b.textContent='Save PNG · 300 dpi';b.onclick=()=>downloadPage(SKETCH,cfg,pl,`Test_Bench_${cfg.W}x${cfg.H}_${index+1}_seed${cfg.seed}.png`);
+ tile.append(title,holder,m,b);drawPage(cv,SKETCH,cfg,pl,1.4,$('showHull').checked);makePreviewClickable(cv,SKETCH,cfg,pl,`Variation ${index+1}`);return tile;}
+
+function generateFour(){try{const cfg=getConfig(),r=rng(cfg.seed);latest=Array.from({length:4},()=>place(SKETCH,cfg,r));latestConfig=cfg;const grid=$('grid');grid.replaceChildren(...latest.map((p,i)=>previewCard(p,cfg,i)));setStatus(`Generated: ${SKETCH.name} · ${cfg.W} × ${cfg.H} mm · ${SKETCH.hull.length} hull vertices · Seed ${cfg.seed}`);}catch(e){setStatus(e.message,true);console.error(e);}}
+const RENDER_PX_PER_MM=6,RENDER_SURROUND_MM=40;
+
+function independentRenderCheck(pl,cfg,sk,resource){
+ const ppm=RENDER_PX_PER_MM,pad=RENDER_SURROUND_MM;
+ const w=Math.ceil((cfg.W+2*pad)*ppm),h=Math.ceil((cfg.H+2*pad)*ppm);
+ const canvas=resource?.canvas||document.createElement('canvas');
+ if(canvas.width!==w)canvas.width=w;if(canvas.height!==h)canvas.height=h;
+ const g=resource?.context||canvas.getContext('2d',{willReadFrequently:true});
+ g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);
+ g.setTransform(ppm,0,0,ppm,pad*ppm,pad*ppm);
+ const geo=pl.geo;
+ g.translate(pl.cx-geo.mx*pl.s,pl.cy-geo.my*pl.s);
+ g.rotate(pl.theta*Math.PI/180);
+ g.scale((pl.flip?-1:1)*pl.s,pl.s);
+ g.drawImage(sk.canvas,-sk.refX/cfg.ppm,-sk.refY/cfg.ppm,sk.w/cfg.ppm,sk.h/cfg.ppm);
+ g.setTransform(1,0,0,1,0,0);
+ const extra=1;
+ const left=Math.max(0,Math.floor((pad+cfg.margin)*ppm)-extra);
+ const right=Math.min(w,Math.ceil((pad+cfg.W-cfg.margin)*ppm)+extra);
+ const top=Math.max(0,Math.floor((pad+cfg.margin)*ppm)-extra);
+ const bottom=Math.min(h,Math.ceil((pad+cfg.H-cfg.margin)*ppm)+extra);
+ const scan=(x,y,ww,hh)=>{
+  if(ww<=0||hh<=0)return false;
+  const pixels=g.getImageData(x,y,ww,hh).data;
+  for(let i=3;i<pixels.length;i+=4)if(pixels[i]>=128)return true;
+  return false;
+ };
+ return scan(0,0,w,top)||scan(0,bottom,w,h-bottom)||scan(0,top,left,bottom-top)||scan(right,top,w-right,bottom-top);
+}
+
+async function runTests(){
+ let cfg;try{cfg=getConfig();}catch(e){$('testResults').textContent=e.message;return;}
+ const btn=$('runTests');btn.disabled=true;
+ const started=new Date(),N=10000,RENDER_N=1000,r=rng(cfg.seed),testedSketch=SKETCH,testedIdentity=currentSketchIdentity;
+ const stats={main:0,diagonal:0,side:0,violations:0,global:0,small:0,clamped:0,rotationRejects:0,positionRejects:0,renderViolations:0,flipped:0,unflipped:0,angleBins:Array(12).fill(0),relativeBins:Array(5).fill(0),mmBins:Array(7).fill(0),sumLongest:0,minLongest:Infinity,maxLongest:-Infinity};
+ const a=[],resource={canvas:document.createElement('canvas')};
+ resource.context=resource.canvas.getContext('2d',{willReadFrequently:true});
+ try{
+  for(let i=0;i<N;i++){
+   const p=place(testedSketch,cfg,r);
+   stats[p.tier]++;stats.rotationRejects+=p.angleRejects;stats.positionRejects+=p.positionRejects;
+   stats.global+=p.globalRestarts;stats.clamped+=Number(p.clamped);
+   stats[p.flip?'flipped':'unflipped']++;
+   stats.angleBins[Math.floor(p.theta/30)]++;
+   const maxS=Math.min((cfg.W-2*cfg.margin)/p.geo.bw,(cfg.H-2*cfg.margin)/p.geo.bh),fraction=p.s/maxS;
+   stats.relativeBins[Math.min(4,Math.max(0,Math.floor(fraction*5)))]++;
+   const long=p.longest;
+   const mmEdges=[18,30,50,75,100,150];
+   let mmBin=0;while(mmBin<mmEdges.length&&long>=mmEdges[mmBin])mmBin++;
+   stats.mmBins[mmBin]++;
+   stats.sumLongest+=long;stats.minLongest=Math.min(stats.minLongest,long);stats.maxLongest=Math.max(stats.maxLongest,long);
+   if(!validate(p,cfg,testedSketch).ok)stats.violations++;
+   if(long<18-EPS)stats.small++;
+   if(i<20)a.push(signature(p));
+   if(i<RENDER_N&&independentRenderCheck(p,cfg,testedSketch,resource))stats.renderViolations++;
+   if(i%50===49){$('testResults').textContent=`Testing ${i+1} / ${N} · independent renders ${Math.min(i+1,RENDER_N)} / ${RENDER_N}…`;await new Promise(resolve=>setTimeout(resolve,0));}
+  }
+  const r2=rng(cfg.seed),b=Array.from({length:20},()=>signature(place(testedSketch,cfg,r2)));
+  const same=JSON.stringify(a)===JSON.stringify(b),ratios=[stats.main,stats.diagonal,stats.side].map(x=>x/N*100),expected=[50,33,17],rotationOK=ratios.every((v,i)=>Math.abs(v-expected[i])<=2);
+  const metrics=[['Main-axis',ratios[0].toFixed(2)+'%'],['Diagonal',ratios[1].toFixed(2)+'%'],['Sideways',ratios[2].toFixed(2)+'%'],['Mirror', (stats.flipped/N*100).toFixed(2)+'%'],['Hull out of bounds',stats.violations+' / 10000'],['Independent render',stats.renderViolations+' / 1000']];
+  $('metrics').innerHTML=metrics.map(([k,x])=>`<div class="metric"><span>${k}</span><strong>${x}</strong></div>`).join('');
+  displayInspectionTables(stats,N);
+  const sketch=registry.sketches.find(s=>s.canonical===testedIdentity),inspectionNumber=registry.runs.filter(x=>x.sketchId===sketch.id).length+1;
+  if(!sketch)throw Error('The tested sketch is missing from the ID registry.');
+  const record={id:Math.max(0,...registry.runs.map(x=>x.id))+1,sketchId:sketch.id,inspectionNumber,startTimestamp:started.toISOString(),startLocal:formatLocalTime(started),timezoneOffsetMinutes:-started.getTimezoneOffset(),sketchName:testedSketch.name,paperLabel:paperLabel(cfg.W,cfg.H),widthMm:cfg.W,heightMm:cfg.H,marginMm:cfg.margin,inputPpm:cfg.inputPpm,effectivePpm:cfg.ppm,seed:cfg.seed,total:N,renderTotal:RENDER_N,main:stats.main,diagonal:stats.diagonal,side:stats.side,flipped:stats.flipped,unflipped:stats.unflipped,hullViolations:stats.violations,globalRestarts:stats.global,renderViolations:stats.renderViolations,below18:stats.small,sizeFallbacks:stats.clamped,rotationRetries:stats.rotationRejects,positionRetries:stats.positionRejects,reproducible:same,rotationPass:rotationOK,minLongestMm:stats.minLongest,maxLongestMm:stats.maxLongest,meanLongestMm:stats.sumLongest/N,angleBins:stats.angleBins,relativeBins:stats.relativeBins,mmBins:stats.mmBins};
+  registry.runs.push(record);saveRegistry();updateRegistryUI();
+  $('testResults').textContent=[
+   `Inspection #${inspectionNumber} · Sketch #${sketch.id} · Started ${record.startLocal} · ${record.startTimestamp}`,
+   `Paper ${cfg.W} × ${cfg.H} mm; margin ${cfg.margin} mm; source px/mm ${cfg.inputPpm}; effective px/mm ${cfg.ppm.toFixed(5)}; seed ${cfg.seed}`,
+   `Rotation proportions: ${ratios.map(v=>v.toFixed(2)+'%').join(' / ')} → ${rotationOK?'PASS':'FAIL'} (target 50/33/17 ±2 pp)`,
+   `Mirroring: flipped ${stats.flipped} (${(stats.flipped/N*100).toFixed(2)}%), not flipped ${stats.unflipped} (${(stats.unflipped/N*100).toFixed(2)}%)`,
+   `Convex hull boundary violations: ${stats.violations} / ${N} → ${stats.violations===0?'PASS':'FAIL'}`,
+   `Global restarts: ${stats.global} → ${stats.global===0?'PASS':'FAIL'}`,
+   `Independent render check (6 px/mm, 40 mm surround, 1 render-pixel tolerance): ${stats.renderViolations} / ${RENDER_N} → ${stats.renderViolations===0?'PASS':'FAIL'}`,
+   `Original long edge below 18 mm: ${stats.small}; size-limit fallback: ${stats.clamped} → ${stats.small===0?'PASS':'FAIL'}`,
+   `Size (long edge): min ${stats.minLongest.toFixed(2)} mm; mean ${(stats.sumLongest/N).toFixed(2)} mm; max ${stats.maxLongest.toFixed(2)} mm`,
+   `Same seed, first 20 complete placements: ${same?'PASS · identical':'FAIL'}`,
+   `Total retries: rotation ${stats.rotationRejects}; position ${stats.positionRejects}`,
+   `Saved to inspection history. Local persistence: ${registryPersistent?'available':'unavailable; use Backup ID registry JSON before closing this page'}.`,
+   `If the 18 mm minimum cannot fit, the program uses s_max, records a warning, and reports a size-test failure.`
+  ].join('\n');
+ }catch(e){$('testResults').textContent='Test error: '+e.message;console.error(e);}finally{btn.disabled=false;}
+}
+
+function signature(p){return JSON.stringify({flip:p.flip,theta:p.theta,s:p.s,cx:p.cx,cy:p.cy,angleRejects:p.angleRejects,positionRejects:p.positionRejects,globalRestarts:p.globalRestarts,warnings:p.warnings});}
+function newRandomSeed(previous){const a=new Uint32Array(1);if(typeof crypto!=='undefined'&&crypto.getRandomValues)crypto.getRandomValues(a);else a[0]=Math.floor(Math.random()*4294967296);if(a[0]===Number(previous))a[0]=(a[0]+1)>>>0;return a[0];}
+
+function sampleConfig(key,seed){const group=sampleGroups[key],base=getConfig();return{...base,W:group.W,H:group.H,seed};}
+
+function renderSampleGroup(key,seed){const group=sampleGroups[key],cfg=sampleConfig(key,seed),random=rng(cfg.seed),items=[];for(let i=0;i<16;i++)items.push(place(SKETCH,cfg,random));
+ const state={sk:SKETCH,cfg,seed:cfg.seed,items};sampleState[key]=state;$(group.id).replaceChildren();
+ for(let i=0;i<items.length;i++){const pl=items[i],box=document.createElement('div');box.className='mini';const cv=document.createElement('canvas');drawPage(cv,state.sk,cfg,pl,1.1,false);
+  const meta=document.createElement('div');meta.className='note';meta.textContent=`#${i+1} · ${pl.theta}° · ${pl.longest.toFixed(1)} mm`;
+  const seedLine=document.createElement('div');seedLine.className='sampleSeedLine';seedLine.textContent=`Seed: ${cfg.seed}`;
+  const button=document.createElement('button');button.className='secondary';button.textContent='Save PNG';button.style.cssText='padding:3px 8px;font-size:11px;margin-top:5px';button.onclick=()=>downloadPage(state.sk,cfg,pl,`Test_Bench_${group.label}_${String(i+1).padStart(2,'0')}_seed${cfg.seed}.png`,true);
+  box.append(cv,meta,seedLine,button);makePreviewClickable(cv,state.sk,cfg,pl,`${group.label} sample ${i+1} · Seed ${cfg.seed}`,true);$(group.id).appendChild(box);}
+ $(group.seedId).textContent=`Seed: ${cfg.seed} · ${cfg.W} × ${cfg.H} mm · 16 independent placements`;
+ $(group.downloadId).disabled=false;$(group.overviewId).disabled=false;$(group.statusId).textContent='';}
+
+function samples(){let cfg;try{cfg=getConfig();renderSampleGroup('a4',cfg.seed);renderSampleGroup('square',cfg.seed);$('samplesInfo').textContent=`32 samples generated · A4 seed ${cfg.seed} · Square seed ${cfg.seed}`;}catch(e){setStatus(e.message,true);}}
+
+function rerollSampleGroup(key){try{const prev=sampleState[key]?.seed??Number($('seed').value);const seed=newRandomSeed(prev);renderSampleGroup(key,seed);$('samplesInfo').textContent=`32 samples · A4 seed ${sampleState.a4?.seed??'—'} · Square seed ${sampleState.square?.seed??'—'}`;}catch(e){setStatus(e.message,true);}}
+
+function overviewCanvas(key){
+ const group=sampleGroups[key],state=sampleState[key];if(!state)throw Error('Generate the samples first.');
+ const {sk,cfg,items}=state,cols=4,cellW=500,pad=17,top=118,cellPad=15;
+ const imageW=cellW-2*cellPad,imageH=Math.round(imageW*cfg.H/cfg.W),captionH=53,cellH=imageH+captionH+2*cellPad;
+ const canvas=document.createElement('canvas');canvas.width=cols*cellW+2*pad;canvas.height=top+4*cellH+pad;
+ const g=canvas.getContext('2d');g.fillStyle='#f4f2ee';g.fillRect(0,0,canvas.width,canvas.height);
+ g.fillStyle='#2c2926';g.font='bold 34px Arial, sans-serif';g.fillText(`Test Bench · ${group.label} · 16 samples`,pad+10,47);
+ g.font='23px Arial, sans-serif';g.fillText(`Seed: ${cfg.seed}     Paper: ${cfg.W} × ${cfg.H} mm     Margin: ${cfg.margin} mm`,pad+10,87);
+ for(let i=0;i<items.length;i++){
+  const pl=items[i],x=pad+(i%cols)*cellW,y=top+Math.floor(i/cols)*cellH;
+  g.fillStyle='#fff';g.fillRect(x,y,cellW-2,cellH-7);
+  const page=document.createElement('canvas');drawPage(page,sk,cfg,pl,imageW/cfg.W,false);
+  g.drawImage(page,x+cellPad,y+cellPad);
+  g.fillStyle='#2c2926';g.font='19px Arial, sans-serif';g.fillText(`#${String(i+1).padStart(2,'0')}   ${pl.theta}°   ${pl.flip?'Mirrored':'Not mirrored'}   ${pl.longest.toFixed(1)} mm`,x+cellPad,y+cellPad+imageH+23);
+  g.fillStyle='#723f37';g.font='bold 16px Arial, sans-serif';g.fillText(`Seed: ${cfg.seed}`,x+cellPad,y+cellPad+imageH+44);
+ }
+ return canvas;
+}
+
+function downloadSampleOverview(key){
+ const group=sampleGroups[key],state=sampleState[key];if(!state)return;
+ const button=$(group.overviewId),status=$(group.statusId);button.disabled=true;
+ try{status.textContent=`Preparing ${group.label} 4 × 4 overview PNG…`;const canvas=overviewCanvas(key);
+  canvas.toBlob(blob=>{if(blob){startBlobDownload(blob,`Test_Bench_${group.label}_16_overview_seed${state.cfg.seed}.png`);status.textContent=`Overview PNG ready · Seed ${state.cfg.seed}`;}else status.textContent='Overview export failed: PNG encoding failed.';button.disabled=false;},'image/png');
+ }catch(e){status.textContent=`Overview export failed: ${e.message}`;button.disabled=false;console.error(e);}
+}
+
+function pngWithSeed(sk,cfg,pl){const canvas=document.createElement('canvas');drawPage(canvas,sk,cfg,pl,300/25.4,false);const g=canvas.getContext('2d'),ppi=300/25.4,footerMm=Math.max(3,Math.min(4,cfg.margin*.42)),fontPx=footerMm*ppi*.72;
+ g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle='#5c5750';g.font=`${Math.max(13,Math.round(fontPx))}px Arial, sans-serif`;g.textAlign='left';g.textBaseline='middle';
+ const caption=`Seed: ${cfg.seed}`;const pad=Math.max(6,Math.round(ppi*2.4));const y=canvas.height-Math.max(pad,Math.round((Math.max(footerMm,cfg.margin*.5))*ppi));
+ g.fillText(caption,pad,y,canvas.width-pad*2);g.restore();return canvas;}
+
+function blobFromCanvas(canvas){return new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('PNG encoding failed.')),'image/png'));}
+
+const zipCRCtable=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function zipCRC(bytes){let c=0xffffffff;for(let i=0;i<bytes.length;i++)c=zipCRCtable[(c^bytes[i])&255]^(c>>>8);return(c^0xffffffff)>>>0;}
+
+function makeZip(files){const encode=new TextEncoder(),chunks=[],central=[];let offset=0;
+ for(const file of files){const name=encode.encode(file.name),data=file.bytes,crc=zipCRC(data),header=new Uint8Array(30),h=new DataView(header.buffer);
+  h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,name.length,true);chunks.push(header,name,data);
+  const ch=new Uint8Array(46),c=new DataView(ch.buffer);c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,name.length,true);c.setUint32(42,offset,true);central.push(ch,name);offset+=header.length+name.length+data.length;}
+ const size=central.reduce((sum,a)=>sum+a.length,0),end=new Uint8Array(22),v=new DataView(end.buffer);v.setUint32(0,0x06054b50,true);v.setUint16(8,files.length,true);v.setUint16(10,files.length,true);v.setUint32(12,size,true);v.setUint32(16,offset,true);
+ return new Blob([...chunks,...central,end],{type:'application/zip'});}
+
+function startBlobDownload(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
+
+function csvValue(value){const s=String(value??'');return /[,"\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;}
+
+const REGISTRY_KEY='sketch_printer_v2_inspections_v1';
+
+function canonicalSketch(sk){
+ const parts=[sk.w,sk.h,sk.hull.length];
+ for(const [x,y]of sk.hull){parts.push(x,y);}
+ return parts.join(',');
+}
+
+function sketchFingerprint(sk){
+ const data=canonicalSketch(sk),bytes=new TextEncoder().encode(data);
+ return `${sk.w}x${sk.h}-${sk.hull.length}-${zipCRC(bytes).toString(16).padStart(8,'0')}`;
+}
+
+function validateRegistryShape(data){
+ if(!data||data.version!==1||!Array.isArray(data.sketches)||!Array.isArray(data.runs)||data.sketches.length>100000||data.runs.length>1000000)throw Error('Not a valid Sketch Printer inspection registry.');
+ if(data.sketches.some(x=>!Number.isSafeInteger(x.id)||x.id<1||typeof x.fingerprint!=='string'||typeof x.canonical!=='string'))throw Error('Invalid sketch records in the registry.');
+ if(data.runs.some(x=>!Number.isSafeInteger(x.sketchId)||!Number.isSafeInteger(x.inspectionNumber)))throw Error('Invalid inspection records in the registry.');
+ const ids=data.sketches.map(x=>x.id),fingerprints=data.sketches.map(x=>x.fingerprint),canonicals=data.sketches.map(x=>x.canonical);
+ if(new Set(ids).size!==ids.length||new Set(fingerprints).size!==fingerprints.length||new Set(canonicals).size!==canonicals.length)throw Error('Duplicate sketch records in the registry.');
+ return data;
+}
+
+function loadRegistry(){
+ try{const text=localStorage.getItem(REGISTRY_KEY);if(text)registry=validateRegistryShape(JSON.parse(text));registryPersistent=true;}
+ catch(e){registryPersistent=false;$('registryStatus').textContent='Browser storage unavailable: export a JSON backup to retain IDs.';}
+}
+
+function saveRegistry(){
+ try{localStorage.setItem(REGISTRY_KEY,JSON.stringify(registry));registryPersistent=true;}
+ catch(e){registryPersistent=false;$('registryStatus').textContent='Browser storage unavailable: export a JSON backup to retain IDs.';}
+}
+
+function registerSketch(sk){
+ currentSketchIdentity=canonicalSketch(sk);
+ let record=registry.sketches.find(x=>x.canonical===currentSketchIdentity);
+ if(!record){record={id:Math.max(0,...registry.sketches.map(x=>x.id))+1,fingerprint:sketchFingerprint(sk),canonical:currentSketchIdentity,firstSeen:new Date().toISOString(),name:sk.name,widthPx:sk.w,heightPx:sk.h,vertices:sk.hull.length};registry.sketches.push(record);saveRegistry();}
+ updateRegistryUI();
+}
+
+function updateRegistryUI(){
+ const record=registry.sketches.find(x=>x.canonical===currentSketchIdentity);
+ if(!record){$('sketchRegistry').textContent='No sketch loaded yet.';return;}
+ const tests=registry.runs.filter(x=>x.sketchId===record.id);
+ $('sketchRegistry').textContent=`Sketch ID: #${record.id}  ·  Completed inspections: ${tests.length}  ·  Next inspection: #${tests.length+1}  ·  Identity: exact convex-hull geometry + processed image width/height  ·  ${registryPersistent?'Stored in this browser':'Not persistently stored; back up your registry'}`;
+ $('exportResults').disabled=registry.runs.length===0;$('backupRegistry').disabled=false;
+}
+
+function formatLocalTime(d){
+ const pad=x=>String(x).padStart(2,'0');
+ return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
+function paperLabel(w,h){if(w===297&&h===210)return'A4 Landscape';if(w===210&&h===210)return'Square';if(w===210&&h===297)return'A4 Portrait';if(w===148&&h===105)return'A6 Landscape';if(w===105&&h===148)return'A6 Portrait';return'Custom';}
+
+function displayInspectionTables(stats,total){
+ const angles=Array.from({length:12},(_,i)=>({label:`${String(i*30).padStart(3,'0')}°–${String((i+1)*30).padStart(3,'0')}°`,count:stats.angleBins[i]}));
+ const relative=Array.from({length:5},(_,i)=>({label:`${i*20}–${(i+1)*20}% of s_max`,count:stats.relativeBins[i]}));
+ const mmLabels=['<18 mm','18–<30 mm','30–<50 mm','50–<75 mm','75–<100 mm','100–<150 mm','≥150 mm'];
+ const absolute=mmLabels.map((label,i)=>({label,count:stats.mmBins[i]}));
+ const flips=[{label:'Flipped (horizontal mirror)',count:stats.flipped},{label:'Not flipped',count:stats.unflipped}];
+ const groups=[['Rotation: 30° intervals',angles],['Relative size: scale / s_max',relative],['Actual size: unrotated longest edge',absolute],['Horizontal flip',flips]];
+ $('inspectionTables').innerHTML=groups.map(([title,values])=>`<div class="inspectionTable"><h3>${title}</h3><table><thead><tr><th>Interval</th><th>Count</th><th>Share</th><th></th></tr></thead><tbody>${values.map(v=>{const pct=v.count/total*100;return `<tr><td>${v.label}</td><td>${v.count.toLocaleString()}</td><td>${pct.toFixed(2)}%</td><td><div class="inspectionTrack"><span style="width:${pct.toFixed(3)}%"></span></div></td></tr>`;}).join('')}</tbody></table></div>`).join('');
+}
+
+function xmlEscape(value){return String(value??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');}
+
+function excelColumn(index){let result='';for(let i=index+1;i>0;i=Math.floor((i-1)/26))result=String.fromCharCode(65+(i-1)%26)+result;return result;}
+
+function sheetXml(rows){
+ const all=rows.map((line,r)=>`<row r="${r+1}">${line.map((v,c)=>{const pos=excelColumn(c)+(r+1);if(typeof v==='number'&&Number.isFinite(v))return `<c r="${pos}" s="${r?0:1}"><v>${v}</v></c>`;const t=xmlEscape(v);return `<c r="${pos}" s="${r?0:1}" t="inlineStr"><is><t xml:space="preserve">${t}</t></is></c>`;}).join('')}</row>`).join('');
+ const endCol=excelColumn(Math.max(0,...rows.map(r=>r.length-1)));
+ return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:${endCol}${rows.length}"/><sheetViews><sheetView showGridLines="0" workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="16"/><cols><col min="1" max="1" width="24" customWidth="1"/><col min="2" max="8" width="20" customWidth="1"/><col min="9" max="80" width="16" customWidth="1"/></cols><sheetData>${all}</sheetData><autoFilter ref="A1:${endCol}${rows.length}"/></worksheet>`;
+}
+
+function excelFile(sheets){
+ const enc=new TextEncoder(),files=[],add=(name,data)=>files.push({name,bytes:enc.encode(data)});
+ const hd='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+ add('[Content_Types].xml',hd+`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`);
+ add('_rels/.rels',hd+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+ add('xl/workbook.xml',hd+`<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((sheet,i)=>`<sheet name="${xmlEscape(sheet.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`);
+ add('xl/_rels/workbook.xml.rels',hd+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="styles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`);
+ add('xl/styles.xml',hd+'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><color rgb="FFFFFFFF"/><sz val="11"/><name val="Arial"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF723F37"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>');
+ sheets.forEach((sheet,i)=>add(`xl/worksheets/sheet${i+1}.xml`,sheetXml(sheet.rows)));
+ return new Blob([makeZip(files)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+
+function exportInspectionResults(){
+ const data=registry.runs;if(!data.length)return;
+ const header=['Inspection record','Sketch ID','Inspection number for sketch','Started (local)','Started (ISO 8601)','Timezone UTC offset (min)','Sketch name','Paper format','Paper width (mm)','Paper height (mm)','Margin (mm)','Source px/mm','Effective px/mm','Seed','Placements','Main-axis count','Main-axis (%)','Diagonal count','Diagonal (%)','Sideways count','Sideways (%)','Flipped count','Flipped (%)','Not flipped count','Not flipped (%)','Convex-hull violations','Global restarts','Independent render checked','Independent render violations','Below 18 mm','Minimum-size fallbacks','Rotation retries','Position retries','Seed reproducible','Angle distribution pass','Min longest edge (mm)','Mean longest edge (mm)','Max longest edge (mm)'];
+ const detail=r=>[r.id,r.sketchId,r.inspectionNumber,r.startLocal,r.startTimestamp,r.timezoneOffsetMinutes,r.sketchName,r.paperLabel,r.widthMm,r.heightMm,r.marginMm,r.inputPpm,r.effectivePpm,r.seed,r.total,r.main,r.main/r.total*100,r.diagonal,r.diagonal/r.total*100,r.side,r.side/r.total*100,r.flipped,r.flipped/r.total*100,r.unflipped,r.unflipped/r.total*100,r.hullViolations,r.globalRestarts,r.renderTotal,r.renderViolations,r.below18,r.sizeFallbacks,r.rotationRetries,r.positionRetries,r.reproducible?'Yes':'No',r.rotationPass?'Yes':'No',r.minLongestMm,r.meanLongestMm,r.maxLongestMm];
+ const angleHead=['Inspection record','Sketch ID','Inspection number','Paper format','Seed',...Array.from({length:12},(_,i)=>`${i*30}–${(i+1)*30}° count`),...Array.from({length:12},(_,i)=>`${i*30}–${(i+1)*30}° (%)`)];
+ const relHead=['Inspection record','Sketch ID','Inspection number','Paper format','Seed',...Array.from({length:5},(_,i)=>`${i*20}–${(i+1)*20}% of s_max count`),...Array.from({length:5},(_,i)=>`${i*20}–${(i+1)*20}% of s_max (%)`)];
+ const mmNames=['<18 mm','18–<30 mm','30–<50 mm','50–<75 mm','75–<100 mm','100–<150 mm','≥150 mm'];
+ const mmHead=['Inspection record','Sketch ID','Inspection number','Paper format','Seed',...mmNames.map(s=>s+' count'),...mmNames.map(s=>s+' (%)')];
+ const first=r=>[r.id,r.sketchId,r.inspectionNumber,r.paperLabel,r.seed];
+ const sheets=[
+ {name:'Inspection Runs',rows:[header,...data.map(detail)]},
+ {name:'Angle 30deg',rows:[angleHead,...data.map(r=>[...first(r),...r.angleBins,...r.angleBins.map(n=>n/r.total*100)])]},
+ {name:'Relative Size',rows:[relHead,...data.map(r=>[...first(r),...r.relativeBins,...r.relativeBins.map(n=>n/r.total*100)])]},
+ {name:'Size in mm',rows:[mmHead,...data.map(r=>[...first(r),...r.mmBins,...r.mmBins.map(n=>n/r.total*100)])]}
+ ];
+ const now=new Date(),stamp=formatLocalTime(now).replace(/[-: ]/g,'');
+ startBlobDownload(excelFile(sheets),`Sketch_Printer_inspection_results_${stamp}.xlsx`);
+ $('registryStatus').textContent=`Exported ${data.length} inspection(s), 4 worksheets. No hull coordinates or fingerprints included.`;
+}
+
+function backupInspectionRegistry(){const b=new Blob([JSON.stringify(registry,null,2)],{type:'application/json'});startBlobDownload(b,`Sketch_Printer_ID_registry_${formatLocalTime(new Date()).replace(/[-: ]/g,'')}.json`);$('registryStatus').textContent='ID registry backup saved (contains fingerprints and test history; not in Excel).';}
+
+async function restoreInspectionRegistry(file){
+ const incoming=validateRegistryShape(JSON.parse(await file.text()));
+ if(!confirm(`Restore ${incoming.sketches.length} sketch IDs and ${incoming.runs.length} inspections? This REPLACES the history currently in this browser. Back up current data first.`))return;
+ registry=incoming;saveRegistry();if(SKETCH)registerSketch(SKETCH);updateRegistryUI();
+ $('registryStatus').textContent=`Registry restored: ${registry.sketches.length} sketches, ${registry.runs.length} inspections.`;
+}
+
+
+async function downloadSampleZip(key){const group=sampleGroups[key],state=sampleState[key];if(!state)return;const button=$(group.downloadId),status=$(group.statusId);button.disabled=true;
+ try{const {sk,cfg,items}=state,files=[],lines=[['sample','filename','seed','paper_width_mm','paper_height_mm','image_px_per_mm','margin_mm','flip','theta_degrees','scale','center_x_mm','center_y_mm','rotation_retries','position_retries','global_restarts','warnings'].join(',')];
+  for(let i=0;i<items.length;i++){const pl=items[i],name=`Test_Bench_${group.label}_${String(i+1).padStart(2,'0')}_seed${cfg.seed}.png`;
+   status.textContent=`Preparing ${group.label}: ${i+1} / ${items.length} PNGs…`;
+   const canvas=pngWithSeed(sk,cfg,pl),blob=await blobFromCanvas(canvas),bytes=new Uint8Array(await blob.arrayBuffer());files.push({name,bytes});
+   lines.push([i+1,name,cfg.seed,cfg.W,cfg.H,cfg.ppm,cfg.margin,pl.flip,pl.theta,pl.s,pl.cx,pl.cy,pl.angleRejects,pl.positionRejects,pl.globalRestarts,pl.warnings.join('; ')].map(csvValue).join(','));
+   await new Promise(resolve=>setTimeout(resolve,0));}
+  files.push({name:'parameters.csv',bytes:new TextEncoder().encode('﻿'+lines.join('\r\n')+'\r\n')});
+  status.textContent='Packing ZIP…';startBlobDownload(makeZip(files),`Test_Bench_${group.label}_16_samples_seed${cfg.seed}.zip`);status.textContent=`Ready: 16 PNGs + parameters.csv · Seed ${cfg.seed}`;
+ }catch(err){status.textContent=`Export failed: ${err.message}`;console.error(err);}finally{button.disabled=false;}}
+
+let activeLightbox = null;
+let lightboxPreviousFocus = null;
+
+function openLightbox(sk,cfg,pl,title,includeSeed=false){
+  const dialog=$('lightbox');
+  activeLightbox={sk,cfg,pl,title,includeSeed};
+  lightboxPreviousFocus=document.activeElement;
+  $('lightboxTitle').textContent=`${title} · ${cfg.W} × ${cfg.H} mm · ${pl.theta}°`;
+  drawPage($('lightboxCanvas'),sk,cfg,pl,3,$('showHull').checked);
+  dialog.classList.add('open');
+  dialog.setAttribute('aria-hidden','false');
+  document.body.style.overflow='hidden';
+  $('lightboxClose').focus();
+}
+
+function closeLightbox(){
+  $('lightbox').classList.remove('open');
+  $('lightbox').setAttribute('aria-hidden','true');
+  document.body.style.overflow='';
+  activeLightbox=null;
+  if(lightboxPreviousFocus&&lightboxPreviousFocus.isConnected)lightboxPreviousFocus.focus();
+}
+
+function makePreviewClickable(canvas,sk,cfg,pl,title,includeSeed=false){
+  canvas.tabIndex=0;
+  canvas.setAttribute('role','button');
+  canvas.setAttribute('aria-label',`Enlarge ${title}`);
+  canvas.title='Click to enlarge';
+  canvas.onclick=()=>openLightbox(sk,cfg,pl,title,includeSeed);
+  canvas.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openLightbox(sk,cfg,pl,title,includeSeed);}};
+}
+
+$('lightboxClose').onclick=closeLightbox;
+$('lightbox').onclick=e=>{if(e.target===$('lightbox')||e.target===$('lightboxViewport'))closeLightbox();};
+$('lightboxSave').onclick=()=>{
+  if(!activeLightbox)return;
+  const {sk,cfg,pl,title,includeSeed}=activeLightbox;
+  downloadPage(sk,cfg,pl,`Test_Bench_${safeName(title)}_${cfg.W}x${cfg.H}_seed${cfg.seed}.png`,includeSeed); 
+};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&activeLightbox)closeLightbox();});
+
+$('generate').onclick=generateFour;$('reroll').onclick=()=>{$('seed').value=Math.floor(Math.random()*4294967296);generateFour();};$('showHull').onchange=()=>{if(latestConfig&&latest.length)$('grid').replaceChildren(...latest.map((p,i)=>previewCard(p,latestConfig,i)));};$('runTests').onclick=runTests;$('samplesBtn').onclick=samples;$('rerollA4').onclick=()=>rerollSampleGroup('a4');$('rerollSquare').onclick=()=>rerollSampleGroup('square');$('downloadA4').onclick=()=>downloadSampleZip('a4');$('downloadSquare').onclick=()=>downloadSampleZip('square');$('overviewA4').onclick=()=>downloadSampleOverview('a4');$('overviewSquare').onclick=()=>downloadSampleOverview('square');
+const LIB = (window.SKETCH_LIBRARY_EMBEDDED || []).map(e => ({ src: e.src, label: 'Sketch ' + e.name.replace(/\.\w+$/, '') }));
+LIB.forEach((s, i) => { const o = document.createElement('option'); o.value = String(i); o.textContent = s.label; $('sketchSel').appendChild(o); });
+function randomIndex(){ let i = Math.floor(Math.random() * LIB.length); if (LIB.length > 1 && String(i) === $('sketchSel').value) i = (i + 1) % LIB.length; return i; }
+async function pickSketch(i){if(!LIB[i])return;$('sketchSel').value=String(i);try{setStatus('Reading '+LIB[i].label+' and calculating convex hull…');await readImage(LIB[i].src,LIB[i].label,false);}catch(e){setStatus(e.message,true);}}
+$('sketchSel').onchange=()=>pickSketch(Number($('sketchSel').value));
+$('randomBtn').onclick=()=>pickSketch(randomIndex());
+$('exportResults').onclick=exportInspectionResults;
+$('backupRegistry').onclick=backupInspectionRegistry;
+$('restoreRegistry').onchange=async e=>{try{const f=e.target.files?.[0];if(f)await restoreInspectionRegistry(f);}catch(err){$('registryStatus').textContent='Restore failed: '+err.message;}finally{e.target.value='';}};
+loadRegistry();
+if(LIB.length)pickSketch(randomIndex());else setStatus('The sketch library is missing: sketches/library-data.js was not found.',true);
+</script></body></html>
